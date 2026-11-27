@@ -77,7 +77,21 @@
       min-width: 0;
     }
     #auth-panel {
-      width: min(18rem, calc(100vw - 1rem));
+      position: fixed;
+      top: 0.5rem;
+      top: max(0.5rem, env(safe-area-inset-top, 0px));
+      left: 50%;
+      right: auto;
+      margin: 0;
+      transform: translateX(-50%);
+      box-sizing: border-box;
+      width: min(20rem, calc(100vw - 2rem));
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100vh - 1rem);
+      max-height: calc(100dvh - max(1rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     #auth-email-display {
       max-width: 8rem;
@@ -173,7 +187,10 @@
         <div id="auth-area" class="relative">
           <button id="auth-open-button" type="button" onclick="toggleAuthPanel()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ocean-700 hover:bg-ocean-600 text-white transition">ログイン</button>
           <div id="auth-user-actions" class="hidden items-center gap-1.5">
-            <span id="auth-email-display" class="text-xs text-sand-100" title="ログイン中"></span>
+            <span class="flex min-w-0 flex-col items-end leading-tight">
+              <span id="auth-email-display" class="max-w-36 truncate text-xs text-sand-100" title="ログイン中"></span>
+              <span id="cloud-sync-status" class="hidden max-w-36 truncate text-[10px] text-sand-200" role="status" aria-live="polite"></span>
+            </span>
             <button type="button" onclick="signOutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sand-100 hover:bg-sand-200 text-ocean-900 transition">ログアウト</button>
           </div>
           <div id="auth-panel" class="hidden absolute top-full right-0 mt-2 z-50 rounded-xl bg-white p-4 text-slate-800 shadow-xl border border-sand-200" role="dialog" aria-labelledby="auth-panel-title">
@@ -581,6 +598,19 @@
     let supabaseClient = null;
     let authMode = 'login';
     let authStateSubscription = null;
+    let currentUser = null;
+    let authUserEpoch = 0;
+    let lastCloudSyncedUserId = null;
+    let lastCloudSyncedEpoch = -1;
+    let cloudSyncInProgress = false;
+    let cloudSyncUserId = null;
+    let cloudSyncEpoch = -1;
+    let pendingCloudSyncUser = null;
+    let cloudSaveTimer = null;
+    let cloudSaveInProgress = false;
+    let cloudSavePending = false;
+    let suppressCloudSave = false;
+    const CLOUD_SAVE_DEBOUNCE_MS = 1000;
     const LEVEL_ORDER = { 'A1': 1, 'A2': 2, 'B1': 3, 'B2': 4, 'C1': 5, 'C2': 6 };
     const LEVEL_DESCRIPTIONS = {
       'ALL': '全レベル統合 (A1–C2)',
@@ -628,7 +658,7 @@
       answered: false
     };
 
-    // Supabase Auth UI and actions; learning data remains local and is never synchronized here.
+    // Supabase Auth UI and cloud progress synchronization.
     function setAuthStatus(message, kind = 'info') {
       const status = document.getElementById('auth-status');
       if (!status) return;
@@ -642,7 +672,7 @@
       if (!panel) return;
       const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
       panel.classList.toggle('hidden', !open);
-      if (open) document.getElementById('auth-email')?.focus();
+      if (open && window.innerWidth >= 640) document.getElementById('auth-email')?.focus();
     }
 
     function toggleAuthMode() {
@@ -692,6 +722,201 @@
       return '認証に失敗しました。入力内容とSupabase Authの設定を確認してください。';
     }
 
+    function setCloudSyncStatus(message, kind = 'info', detail = '') {
+      const status = document.getElementById('cloud-sync-status');
+      if (!status) return;
+      const colors = {
+        info: 'text-sand-200',
+        success: 'text-emerald-300',
+        warning: 'text-amber-200',
+        error: 'text-rose-200'
+      };
+      status.textContent = message;
+      status.title = detail || message;
+      status.className = 'max-w-36 truncate text-[10px] ' + (colors[kind] || colors.info);
+      status.classList.toggle('hidden', !currentUser || !message);
+    }
+
+    function updateCurrentUser(user) {
+      const nextUserId = user?.id || null;
+      const previousUserId = currentUser?.id || null;
+      if (nextUserId !== previousUserId) {
+        authUserEpoch += 1;
+        lastCloudSyncedUserId = null;
+        lastCloudSyncedEpoch = -1;
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+        cloudSavePending = false;
+        pendingCloudSyncUser = null;
+      }
+      currentUser = user || null;
+      if (!currentUser) {
+        setCloudSyncStatus('');
+      } else if (nextUserId !== previousUserId) {
+        setCloudSyncStatus('同期待ち…');
+      }
+    }
+
+    function cloudSyncFailureStatus(error) {
+      const message = String(error?.message || '').toLowerCase();
+      if (message.includes('fetch') || message.includes('network') || message.includes('offline')) {
+        return 'オフライン（端末に保存済み）';
+      }
+      return '同期失敗（端末に保存済み）';
+    }
+
+    async function upsertCloudProgress(userId, snapshot) {
+      const { error } = await supabaseClient
+        .from('user_progress')
+        .upsert({
+          user_id: userId,
+          state_json: snapshot,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+      if (error) throw error;
+    }
+
+    function applyCloudProgressState(nextState) {
+      const keys = ['level', 'mainMode', 'reviewOnly', 'questionCount', 'wbFilter', 'mistakes', 'mastered', 'streak', 'totalAnswered', 'totalCorrect'];
+      const previous = {};
+      for (const key of keys) {
+        previous[key] = state[key];
+        state[key] = nextState[key];
+      }
+      let saved = false;
+      suppressCloudSave = true;
+      try {
+        saved = saveState();
+      } finally {
+        suppressCloudSave = false;
+      }
+      if (!saved) {
+        for (const key of keys) state[key] = previous[key];
+        return false;
+      }
+      wordbookCacheKey = '';
+      state.wbPage = 1;
+      updateUIControls();
+      if (!document.getElementById('view-wordbook')?.classList.contains('hidden')) renderWordbook();
+      return true;
+    }
+
+    async function syncProgressForUser(user) {
+      const userId = user?.id;
+      if (!userId || !supabaseClient || currentUser?.id !== userId) return;
+      const syncEpoch = authUserEpoch;
+      if (lastCloudSyncedUserId === userId && lastCloudSyncedEpoch === syncEpoch) return;
+      if (cloudSyncInProgress) {
+        if (cloudSyncUserId !== userId || cloudSyncEpoch !== syncEpoch) pendingCloudSyncUser = user;
+        return;
+      }
+      if (cloudSaveInProgress) {
+        pendingCloudSyncUser = user;
+        return;
+      }
+
+      cloudSyncInProgress = true;
+      cloudSyncUserId = userId;
+      cloudSyncEpoch = syncEpoch;
+      setCloudSyncStatus('同期中…');
+      try {
+        const { data: cloudRecord, error } = await supabaseClient
+          .from('user_progress')
+          .select('state_json, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (error) throw error;
+        if (currentUser?.id !== userId || authUserEpoch !== syncEpoch) return;
+
+        if (cloudRecord) {
+          const cloudState = validateImportedProgressState(cloudRecord.state_json);
+          const localState = getProgressStateSnapshot();
+          const mergedState = mergeProgressStates(localState, cloudState);
+          mergedState.streak = Math.max(localState.streak || 0, cloudState.streak || 0);
+          if (!applyCloudProgressState(mergedState)) {
+            throw new Error('Merged progress could not be saved to local storage');
+          }
+          await upsertCloudProgress(userId, getProgressStateSnapshot());
+        } else {
+          await upsertCloudProgress(userId, getProgressStateSnapshot());
+        }
+
+        if (currentUser?.id === userId && authUserEpoch === syncEpoch) {
+          lastCloudSyncedUserId = userId;
+          lastCloudSyncedEpoch = syncEpoch;
+          setCloudSyncStatus('同期済み', 'success', '端末とクラウドの学習記録を同期しました');
+        }
+      } catch (error) {
+        console.error('Cloud progress synchronization failed:', error);
+        if (currentUser?.id === userId && authUserEpoch === syncEpoch) {
+          setCloudSyncStatus(cloudSyncFailureStatus(error), 'warning', '端末の学習記録は保持されています。接続後に再同期されます。');
+        }
+      } finally {
+        cloudSyncInProgress = false;
+        cloudSyncUserId = null;
+        cloudSyncEpoch = -1;
+        const pendingUser = pendingCloudSyncUser;
+        pendingCloudSyncUser = null;
+        if (pendingUser && currentUser?.id === pendingUser.id) {
+          window.setTimeout(() => syncProgressForUser(pendingUser), 0);
+        }
+        if (cloudSavePending) {
+          cloudSavePending = false;
+          window.setTimeout(flushCloudProgressSave, 0);
+        }
+      }
+    }
+
+    function scheduleCloudProgressSave() {
+      if (suppressCloudSave || !currentUser?.id || !supabaseClient) return;
+      clearTimeout(cloudSaveTimer);
+      setCloudSyncStatus('同期待ち…');
+      cloudSaveTimer = window.setTimeout(() => {
+        cloudSaveTimer = null;
+        if (cloudSyncInProgress || cloudSaveInProgress) {
+          cloudSavePending = true;
+          return;
+        }
+        flushCloudProgressSave();
+      }, CLOUD_SAVE_DEBOUNCE_MS);
+    }
+
+    async function flushCloudProgressSave() {
+      const userId = currentUser?.id;
+      if (!userId || !supabaseClient) return;
+      if (cloudSyncInProgress || cloudSaveInProgress) {
+        cloudSavePending = true;
+        return;
+      }
+      const saveEpoch = authUserEpoch;
+      const snapshot = getProgressStateSnapshot();
+      cloudSaveInProgress = true;
+      cloudSavePending = false;
+      setCloudSyncStatus('同期中…');
+      try {
+        await upsertCloudProgress(userId, snapshot);
+        if (currentUser?.id === userId && authUserEpoch === saveEpoch) {
+          setCloudSyncStatus('同期済み', 'success', '端末とクラウドの学習記録を同期しました');
+        }
+      } catch (error) {
+        console.error('Cloud progress save failed:', error);
+        if (currentUser?.id === userId && authUserEpoch === saveEpoch) {
+          setCloudSyncStatus(cloudSyncFailureStatus(error), 'warning', '端末の学習記録は保持されています。接続後に再同期されます。');
+        }
+      } finally {
+        cloudSaveInProgress = false;
+        const pendingUser = pendingCloudSyncUser;
+        pendingCloudSyncUser = null;
+        if (pendingUser && currentUser?.id === pendingUser.id) {
+          window.setTimeout(() => syncProgressForUser(pendingUser), 0);
+        }
+        if (cloudSavePending) {
+          cloudSavePending = false;
+          window.setTimeout(flushCloudProgressSave, 0);
+        }
+      }
+    }
+
     async function submitAuthForm(event) {
       event.preventDefault();
       if (!supabaseClient) {
@@ -712,6 +937,7 @@
           if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
             setAuthStatus('このメールアドレスは既に登録されています。ログインをお試しください。', 'error');
           } else if (data.session) {
+            updateCurrentUser(data.user);
             renderAuthUser(data.user);
             setAuthStatus('アカウントを作成し、ログインしました。', 'success');
           } else {
@@ -720,6 +946,7 @@
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
+          updateCurrentUser(data.user);
           renderAuthUser(data.user);
           setAuthStatus('ログインしました。', 'success');
         }
@@ -755,6 +982,7 @@
       try {
         const { error } = await supabaseClient.auth.signOut();
         if (error) throw error;
+        updateCurrentUser(null);
         renderAuthUser(null);
       } catch (error) {
         console.error('Supabase sign-out failed:', error);
@@ -770,15 +998,21 @@
         }
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const authListener = supabaseClient.auth.onAuthStateChange((event, session) => {
-          renderAuthUser(session?.user || null);
+          const user = session?.user || null;
+          updateCurrentUser(user);
+          renderAuthUser(user);
           if (event === 'SIGNED_IN') showToast('ログインしました');
           if (event === 'SIGNED_OUT') showToast('ログアウトしました');
+          if (user) window.setTimeout(() => syncProgressForUser(user), 0);
         });
         authStateSubscription = authListener.data?.subscription || null;
         const { data, error } = await supabaseClient.auth.getSession();
         if (error) throw error;
-        renderAuthUser(data.session?.user || null);
+        const user = data.session?.user || null;
+        updateCurrentUser(user);
+        renderAuthUser(user);
         setAuthStatus(data.session?.user ? 'ログイン中です。' : 'ログインは任意です。ログインしなくても学習機能を使えます。');
+        if (user) window.setTimeout(() => syncProgressForUser(user), 0);
       } catch (error) {
         console.error('Supabase Auth initialization failed:', error);
         setAuthStatus('認証機能を初期化できませんでした。ネット接続または認証サービスの設定を確認してください。', 'error');
@@ -827,6 +1061,7 @@
           totalCorrect: state.totalCorrect
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        scheduleCloudProgressSave();
         return true;
       } catch (e) {
         console.error('Unable to save learning state:', e);
@@ -2214,8 +2449,16 @@
 
     // Initialize application on page load
     window.addEventListener('DOMContentLoaded', async function () {
-      initializeAuth();
       loadState();
+      initializeAuth();
+      window.addEventListener('online', function () {
+        if (!currentUser?.id) return;
+        if (lastCloudSyncedUserId === currentUser.id && lastCloudSyncedEpoch === authUserEpoch) {
+          scheduleCloudProgressSave();
+        } else {
+          syncProgressForUser(currentUser);
+        }
+      });
       await initializeDatasets();
       pickNextQuestion();
     });
