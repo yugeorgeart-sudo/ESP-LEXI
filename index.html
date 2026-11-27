@@ -106,6 +106,10 @@
       white-space: normal;
       overflow-wrap: anywhere;
     }
+    #cloud-sync-toggle {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
     @media (max-width: 480px) {
       header > div {
         flex-direction: column;
@@ -199,6 +203,7 @@
               <span id="auth-email-display" class="max-w-36 truncate text-xs text-sand-100" title="ログイン中"></span>
               <span id="cloud-sync-status" class="hidden max-w-36 text-[10px] leading-tight text-right whitespace-normal break-words" role="status" aria-live="polite"></span>
             </span>
+            <button id="cloud-sync-toggle" type="button" onclick="toggleCloudSyncStatusVisibility()" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold bg-ocean-700 hover:bg-ocean-600 text-sand-100 transition" aria-controls="cloud-sync-status" aria-pressed="false">同期表示</button>
             <button type="button" onclick="signOutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sand-100 hover:bg-sand-200 text-ocean-900 transition">ログアウト</button>
           </div>
           <div id="auth-panel" class="hidden absolute top-full right-0 mt-2 z-50 rounded-xl bg-white p-4 text-slate-800 shadow-xl border border-sand-200" role="dialog" aria-labelledby="auth-panel-title">
@@ -601,6 +606,7 @@
   <script>
     const STORAGE_KEY = 'entre_mareas_state_v3';
     const CLOUD_PENDING_STORAGE_PREFIX = 'entre_mareas_cloud_pending_v1:';
+    const CLOUD_SYNC_STATUS_VISIBILITY_KEY = 'esp_lexi_cloud_sync_status_visible_v1';
     const CLOUD_PENDING_SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2);
     // Supabase Auth configuration; the publishable key is intended for browser clients.
     const SUPABASE_URL = 'https://icxtyqwgecxpgjbjwuec.supabase.co';
@@ -609,6 +615,7 @@
     let authMode = 'login';
     let authStateSubscription = null;
     let currentUser = null;
+    let cloudSyncStatusVisible = false;
     let authUserEpoch = 0;
     let cloudSyncInProgress = false;
     let cloudSyncToken = 0;
@@ -750,7 +757,41 @@
       status.title = detail || message;
       status.className = 'max-w-36 text-[10px] leading-tight text-right whitespace-normal break-words ' +
         (colors[kind] || colors.info);
-      status.classList.toggle('hidden', !currentUser || !message);
+      status.classList.toggle('hidden', !cloudSyncStatusVisible || !currentUser || !message);
+    }
+
+    function setCloudSyncStatusVisibility(visible, persist = true) {
+      cloudSyncStatusVisible = Boolean(visible);
+      if (persist) {
+        try {
+          localStorage.setItem(CLOUD_SYNC_STATUS_VISIBILITY_KEY, cloudSyncStatusVisible ? 'true' : 'false');
+        } catch (error) {
+          console.error('Unable to save cloud sync status visibility:', error);
+        }
+      }
+      const toggle = document.getElementById('cloud-sync-toggle');
+      if (toggle) {
+        toggle.textContent = cloudSyncStatusVisible ? '同期を隠す' : '同期表示';
+        toggle.setAttribute('aria-pressed', String(cloudSyncStatusVisible));
+      }
+      const status = document.getElementById('cloud-sync-status');
+      if (status) {
+        status.classList.toggle('hidden', !cloudSyncStatusVisible || !currentUser || !status.textContent);
+      }
+    }
+
+    function toggleCloudSyncStatusVisibility() {
+      setCloudSyncStatusVisibility(!cloudSyncStatusVisible);
+    }
+
+    function initializeCloudSyncStatusVisibility() {
+      let visible = false;
+      try {
+        visible = localStorage.getItem(CLOUD_SYNC_STATUS_VISIBILITY_KEY) === 'true';
+      } catch (error) {
+        console.error('Unable to read cloud sync status visibility:', error);
+      }
+      setCloudSyncStatusVisibility(visible, false);
     }
 
     function updateCurrentUser(user) {
@@ -2618,6 +2659,7 @@
 
     // Initialize application on page load
     window.addEventListener('DOMContentLoaded', async function () {
+      initializeCloudSyncStatusVisibility();
       loadState();
       initializeAuth();
       window.addEventListener('online', function () {
