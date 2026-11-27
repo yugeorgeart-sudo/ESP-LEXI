@@ -1,0 +1,29 @@
+{
+  "name": "ESP LEXI",
+  "short_name": "ESP LEXI",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdfbf7",
+  "theme_color": "#0b2b39",
+  "icons": [
+    {
+      "src": "./ESP LEXI app icon1.jpg",
+      "sizes": "790x790",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-icons/esp-lexi-192.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-icons/esp-lexi-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
