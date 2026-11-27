@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Entre Mareas — スペイン語単語・活用トレーナー (CEFR A1–C2)</title>
+  <meta name="application-name" content="ESP LEXI" />
+  <title>ESP LEXI — スペイン語単語・活用トレーナー (CEFR A1–C2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,6 +100,12 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    #cloud-sync-status {
+      max-width: 9rem;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     @media (max-width: 480px) {
       header > div {
         flex-direction: column;
@@ -119,6 +126,7 @@
       }
       header > div > div:last-child {
         justify-content: flex-end;
+        flex-wrap: wrap;
       }
       #quiz-card {
         padding: 1rem;
@@ -165,7 +173,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Entre Mareas <span class="text-xs font-normal text-ocean-200 ml-1">CEFR A1–C2</span></h1>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ESP LEXI <span class="text-xs font-normal text-ocean-200 ml-1">CEFR A1–C2</span></h1>
           <p class="text-[11px] text-ocean-200 hidden sm:block">スペイン語トレーナー · A1–C2</p>
         </div>
 
@@ -186,10 +194,10 @@
         <button type="button" onclick="openDataManager()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-coral-500 hover:bg-coral-600 text-white transition">データ読込</button>
         <div id="auth-area" class="relative">
           <button id="auth-open-button" type="button" onclick="toggleAuthPanel()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ocean-700 hover:bg-ocean-600 text-white transition">ログイン</button>
-          <div id="auth-user-actions" class="hidden items-center gap-1.5">
+          <div id="auth-user-actions" class="hidden min-w-0 flex-wrap items-center justify-end gap-1.5">
             <span class="flex min-w-0 flex-col items-end leading-tight">
               <span id="auth-email-display" class="max-w-36 truncate text-xs text-sand-100" title="ログイン中"></span>
-              <span id="cloud-sync-status" class="hidden max-w-36 truncate text-[10px] text-sand-200" role="status" aria-live="polite"></span>
+              <span id="cloud-sync-status" class="hidden max-w-36 text-[10px] leading-tight text-right whitespace-normal break-words" role="status" aria-live="polite"></span>
             </span>
             <button type="button" onclick="signOutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sand-100 hover:bg-sand-200 text-ocean-900 transition">ログアウト</button>
           </div>
@@ -592,6 +600,8 @@
 
   <script>
     const STORAGE_KEY = 'entre_mareas_state_v3';
+    const CLOUD_PENDING_STORAGE_PREFIX = 'entre_mareas_cloud_pending_v1:';
+    const CLOUD_PENDING_SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2);
     // Supabase Auth configuration; the publishable key is intended for browser clients.
     const SUPABASE_URL = 'https://icxtyqwgecxpgjbjwuec.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_WM8R4yzIPedKQuEIuQryug_Q_kWH702';
@@ -600,17 +610,22 @@
     let authStateSubscription = null;
     let currentUser = null;
     let authUserEpoch = 0;
-    let lastCloudSyncedUserId = null;
-    let lastCloudSyncedEpoch = -1;
     let cloudSyncInProgress = false;
+    let cloudSyncToken = 0;
     let cloudSyncUserId = null;
     let cloudSyncEpoch = -1;
     let pendingCloudSyncUser = null;
     let cloudSaveTimer = null;
     let cloudSaveInProgress = false;
+    let cloudSaveToken = 0;
     let cloudSavePending = false;
     let suppressCloudSave = false;
+    let cloudPendingRevision = 0;
+    let lastCloudSyncAttemptAt = 0;
+    let lastCloudSyncAttemptUserId = null;
+    let lastCloudSyncAttemptEpoch = -1;
     const CLOUD_SAVE_DEBOUNCE_MS = 1000;
+    const CLOUD_SYNC_MIN_INTERVAL_MS = 30000;
     const LEVEL_ORDER = { 'A1': 1, 'A2': 2, 'B1': 3, 'B2': 4, 'C1': 5, 'C2': 6 };
     const LEVEL_DESCRIPTIONS = {
       'ALL': '全レベル統合 (A1–C2)',
@@ -733,7 +748,8 @@
       };
       status.textContent = message;
       status.title = detail || message;
-      status.className = 'max-w-36 truncate text-[10px] ' + (colors[kind] || colors.info);
+      status.className = 'max-w-36 text-[10px] leading-tight text-right whitespace-normal break-words ' +
+        (colors[kind] || colors.info);
       status.classList.toggle('hidden', !currentUser || !message);
     }
 
@@ -742,8 +758,15 @@
       const previousUserId = currentUser?.id || null;
       if (nextUserId !== previousUserId) {
         authUserEpoch += 1;
-        lastCloudSyncedUserId = null;
-        lastCloudSyncedEpoch = -1;
+        cloudSyncToken += 1;
+        cloudSyncInProgress = false;
+        cloudSyncUserId = null;
+        cloudSyncEpoch = -1;
+        cloudSaveToken += 1;
+        cloudSaveInProgress = false;
+        lastCloudSyncAttemptAt = 0;
+        lastCloudSyncAttemptUserId = null;
+        lastCloudSyncAttemptEpoch = -1;
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer = null;
         cloudSavePending = false;
@@ -763,6 +786,90 @@
         return 'オフライン（端末に保存済み）';
       }
       return '同期失敗（端末に保存済み）';
+    }
+
+    function getCloudPendingStorageKey(userId) {
+      return CLOUD_PENDING_STORAGE_PREFIX + encodeURIComponent(userId);
+    }
+
+    function persistPendingCloudProgress(userId, snapshot, mergeMode = 'merge') {
+      const revision = Date.now().toString(36) + '-' + CLOUD_PENDING_SESSION_ID + '-' + (++cloudPendingRevision);
+      try {
+        const key = getCloudPendingStorageKey(userId);
+        const modePriority = { merge: 0, 'prefer-local': 1, replace: 2 };
+        if (!hasOwn(modePriority, mergeMode)) mergeMode = 'merge';
+        if (modePriority[mergeMode] < modePriority.replace) {
+          try {
+            const previous = JSON.parse(localStorage.getItem(key) || 'null');
+            if (previous?.user_id === userId && modePriority[previous.mergeMode] > modePriority[mergeMode]) {
+              mergeMode = previous.mergeMode;
+            }
+          } catch (error) {
+            console.error('Unable to inspect queued cloud progress mode:', error);
+          }
+        }
+        localStorage.setItem(getCloudPendingStorageKey(userId), JSON.stringify({
+          user_id: userId,
+          revision,
+          mergeMode,
+          state_json: snapshot,
+          updated_at: new Date().toISOString()
+        }));
+        return revision;
+      } catch (error) {
+        console.error('Unable to queue pending cloud progress locally:', error);
+        return null;
+      }
+    }
+
+    function readPendingCloudProgress(userId) {
+      const key = getCloudPendingStorageKey(userId);
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const pending = JSON.parse(raw);
+        if (!isPlainRecord(pending) || pending.user_id !== userId ||
+          typeof pending.revision !== 'string' || !hasOwn(pending, 'state_json')) {
+          throw new Error('Pending cloud progress has an invalid shape');
+        }
+        return {
+          revision: pending.revision,
+          mergeMode: ['prefer-local', 'replace'].includes(pending.mergeMode) ? pending.mergeMode : 'merge',
+          state_json: validateImportedProgressState(pending.state_json)
+        };
+      } catch (error) {
+        console.error('Unable to read pending cloud progress:', error);
+        try {
+          localStorage.removeItem(key);
+        } catch (cleanupError) {
+          console.error('Unable to remove invalid pending cloud progress:', cleanupError);
+        }
+        return null;
+      }
+    }
+
+    function clearPendingCloudProgress(userId, expectedRevision) {
+      if (!expectedRevision) return;
+      const key = getCloudPendingStorageKey(userId);
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const pending = JSON.parse(raw);
+        if (pending?.user_id === userId && pending.revision === expectedRevision) {
+          localStorage.removeItem(key);
+        }
+      } catch (error) {
+        console.error('Unable to clear synchronized cloud progress queue:', error);
+      }
+    }
+
+    function hasPendingCloudProgress(userId) {
+      try {
+        return Boolean(localStorage.getItem(getCloudPendingStorageKey(userId)));
+      } catch (error) {
+        console.error('Unable to check pending cloud progress:', error);
+        return false;
+      }
     }
 
     async function upsertCloudProgress(userId, snapshot) {
@@ -801,11 +908,14 @@
       return true;
     }
 
-    async function syncProgressForUser(user) {
+    async function syncProgressForUser(user, options = {}) {
       const userId = user?.id;
       if (!userId || !supabaseClient || currentUser?.id !== userId) return;
       const syncEpoch = authUserEpoch;
-      if (lastCloudSyncedUserId === userId && lastCloudSyncedEpoch === syncEpoch) return;
+      const force = options.force === true;
+      if (!force && lastCloudSyncAttemptUserId === userId &&
+        lastCloudSyncAttemptEpoch === syncEpoch &&
+        Date.now() - lastCloudSyncAttemptAt < CLOUD_SYNC_MIN_INTERVAL_MS) return;
       if (cloudSyncInProgress) {
         if (cloudSyncUserId !== userId || cloudSyncEpoch !== syncEpoch) pendingCloudSyncUser = user;
         return;
@@ -816,8 +926,12 @@
       }
 
       cloudSyncInProgress = true;
+      const syncOperationToken = ++cloudSyncToken;
       cloudSyncUserId = userId;
       cloudSyncEpoch = syncEpoch;
+      lastCloudSyncAttemptAt = Date.now();
+      lastCloudSyncAttemptUserId = userId;
+      lastCloudSyncAttemptEpoch = syncEpoch;
       setCloudSyncStatus('同期中…');
       try {
         const { data: cloudRecord, error } = await supabaseClient
@@ -828,22 +942,34 @@
         if (error) throw error;
         if (currentUser?.id !== userId || authUserEpoch !== syncEpoch) return;
 
+        const pending = readPendingCloudProgress(userId);
+        const localState = pending ? pending.state_json : getProgressStateSnapshot();
         if (cloudRecord) {
           const cloudState = validateImportedProgressState(cloudRecord.state_json);
-          const localState = getProgressStateSnapshot();
-          const mergedState = mergeProgressStates(localState, cloudState);
-          mergedState.streak = Math.max(localState.streak || 0, cloudState.streak || 0);
+          const mergedState = pending?.mergeMode === 'replace'
+            ? buildOverwrittenProgressState(localState)
+            : pending?.mergeMode === 'prefer-local'
+              ? mergeProgressStates(cloudState, localState)
+              : mergeProgressStates(localState, cloudState);
+          if (pending?.mergeMode !== 'replace') {
+            mergedState.streak = Math.max(localState.streak || 0, cloudState.streak || 0);
+          }
           if (!applyCloudProgressState(mergedState)) {
             throw new Error('Merged progress could not be saved to local storage');
           }
-          await upsertCloudProgress(userId, getProgressStateSnapshot());
+          const snapshot = getProgressStateSnapshot();
+          await upsertCloudProgress(userId, snapshot);
+          clearPendingCloudProgress(userId, pending?.revision);
         } else {
-          await upsertCloudProgress(userId, getProgressStateSnapshot());
+          if (pending && !applyCloudProgressState(localState)) {
+            throw new Error('Pending progress could not be restored to local storage');
+          }
+          const snapshot = pending ? getProgressStateSnapshot() : localState;
+          await upsertCloudProgress(userId, snapshot);
+          clearPendingCloudProgress(userId, pending?.revision);
         }
 
         if (currentUser?.id === userId && authUserEpoch === syncEpoch) {
-          lastCloudSyncedUserId = userId;
-          lastCloudSyncedEpoch = syncEpoch;
           setCloudSyncStatus('同期済み', 'success', '端末とクラウドの学習記録を同期しました');
         }
       } catch (error) {
@@ -852,23 +978,26 @@
           setCloudSyncStatus(cloudSyncFailureStatus(error), 'warning', '端末の学習記録は保持されています。接続後に再同期されます。');
         }
       } finally {
-        cloudSyncInProgress = false;
-        cloudSyncUserId = null;
-        cloudSyncEpoch = -1;
-        const pendingUser = pendingCloudSyncUser;
-        pendingCloudSyncUser = null;
-        if (pendingUser && currentUser?.id === pendingUser.id) {
-          window.setTimeout(() => syncProgressForUser(pendingUser), 0);
-        }
-        if (cloudSavePending) {
-          cloudSavePending = false;
-          window.setTimeout(flushCloudProgressSave, 0);
+        if (syncOperationToken === cloudSyncToken) {
+          cloudSyncInProgress = false;
+          cloudSyncUserId = null;
+          cloudSyncEpoch = -1;
+          const pendingUser = pendingCloudSyncUser;
+          pendingCloudSyncUser = null;
+          if (pendingUser && currentUser?.id === pendingUser.id) {
+            window.setTimeout(() => syncProgressForUser(pendingUser), 0);
+          }
+          if (cloudSavePending) {
+            cloudSavePending = false;
+            window.setTimeout(flushCloudProgressSave, 0);
+          }
         }
       }
     }
 
-    function scheduleCloudProgressSave() {
+    function scheduleCloudProgressSave(snapshot, mergeMode = 'merge') {
       if (suppressCloudSave || !currentUser?.id || !supabaseClient) return;
+      persistPendingCloudProgress(currentUser.id, snapshot || getProgressStateSnapshot(), mergeMode);
       clearTimeout(cloudSaveTimer);
       setCloudSyncStatus('同期待ち…');
       cloudSaveTimer = window.setTimeout(() => {
@@ -889,12 +1018,15 @@
         return;
       }
       const saveEpoch = authUserEpoch;
-      const snapshot = getProgressStateSnapshot();
+      const pending = readPendingCloudProgress(userId);
+      const snapshot = pending ? pending.state_json : getProgressStateSnapshot();
       cloudSaveInProgress = true;
+      const saveOperationToken = ++cloudSaveToken;
       cloudSavePending = false;
       setCloudSyncStatus('同期中…');
       try {
         await upsertCloudProgress(userId, snapshot);
+        clearPendingCloudProgress(userId, pending?.revision);
         if (currentUser?.id === userId && authUserEpoch === saveEpoch) {
           setCloudSyncStatus('同期済み', 'success', '端末とクラウドの学習記録を同期しました');
         }
@@ -904,17 +1036,45 @@
           setCloudSyncStatus(cloudSyncFailureStatus(error), 'warning', '端末の学習記録は保持されています。接続後に再同期されます。');
         }
       } finally {
-        cloudSaveInProgress = false;
-        const pendingUser = pendingCloudSyncUser;
-        pendingCloudSyncUser = null;
-        if (pendingUser && currentUser?.id === pendingUser.id) {
-          window.setTimeout(() => syncProgressForUser(pendingUser), 0);
-        }
-        if (cloudSavePending) {
-          cloudSavePending = false;
-          window.setTimeout(flushCloudProgressSave, 0);
+        if (saveOperationToken === cloudSaveToken) {
+          cloudSaveInProgress = false;
+          const pendingUser = pendingCloudSyncUser;
+          pendingCloudSyncUser = null;
+          if (pendingUser && currentUser?.id === pendingUser.id) {
+            window.setTimeout(() => syncProgressForUser(pendingUser), 0);
+          }
+          if (cloudSavePending) {
+            cloudSavePending = false;
+            window.setTimeout(flushCloudProgressSave, 0);
+          }
         }
       }
+    }
+
+    function flushPendingCloudProgress() {
+      const userId = currentUser?.id;
+      if (!userId || !supabaseClient) return;
+      const hasTimer = cloudSaveTimer !== null;
+      if (cloudSyncInProgress || cloudSaveInProgress) {
+        if (hasTimer || cloudSavePending) cloudSavePending = true;
+        if (hasTimer) {
+          clearTimeout(cloudSaveTimer);
+          cloudSaveTimer = null;
+        }
+        return;
+      }
+      if (!hasTimer && !cloudSavePending && !hasPendingCloudProgress(userId)) return;
+      if (hasTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+      cloudSavePending = false;
+      flushCloudProgressSave();
+    }
+
+    function refreshCloudProgressIfDue() {
+      if (!currentUser?.id || document.visibilityState === 'hidden') return;
+      syncProgressForUser(currentUser);
     }
 
     async function submitAuthForm(event) {
@@ -1046,7 +1206,7 @@
       }, 2600);
     }
 
-    function saveState() {
+    function saveState(options = {}) {
       try {
         const data = {
           level: state.level,
@@ -1061,7 +1221,16 @@
           totalCorrect: state.totalCorrect
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        scheduleCloudProgressSave();
+        if (currentUser?.id && !suppressCloudSave) {
+          try {
+            scheduleCloudProgressSave(
+              getProgressStateSnapshot(),
+              ['prefer-local', 'replace'].includes(options.cloudMode) ? options.cloudMode : 'merge'
+            );
+          } catch (syncError) {
+            console.error('Unable to queue cloud progress save:', syncError);
+          }
+        }
         return true;
       } catch (e) {
         console.error('Unable to save learning state:', e);
@@ -1136,7 +1305,7 @@
 
     function createProgressExportText() {
       return JSON.stringify({
-        app: 'entre-mareas',
+        app: 'esp-lexi',
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
         state: getProgressStateSnapshot()
@@ -1150,7 +1319,7 @@
         const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
         const link = document.createElement('a');
         link.href = url;
-        link.download = `entre-mareas-progress-${date}.json`;
+        link.download = `esp-lexi-progress-${date}.json`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -1254,7 +1423,7 @@
 
     function validateProgressExport(value) {
       if (!isPlainRecord(value)) throw new Error('JSONの最上位はオブジェクトである必要があります');
-      if (value.app !== 'entre-mareas') throw new Error('このJSONはEntre Mareasの学習記録ではありません');
+      if (!['esp-lexi', 'entre-mareas'].includes(value.app)) throw new Error('このJSONはESP LEXIの学習記録ではありません');
       if (value.schemaVersion !== 1) throw new Error('未対応のスキーマバージョンです');
       if (typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt)) || new Date(value.exportedAt).toISOString() !== value.exportedAt) {
         throw new Error('exportedAt はISO形式の日時である必要があります');
@@ -1346,14 +1515,14 @@
       return result;
     }
 
-    function applyImportedProgressState(nextState) {
+    function applyImportedProgressState(nextState, cloudMode = 'merge') {
       const keys = ['level', 'mainMode', 'reviewOnly', 'questionCount', 'wbFilter', 'mistakes', 'mastered', 'streak', 'totalAnswered', 'totalCorrect'];
       const previous = {};
       for (const key of keys) {
         previous[key] = state[key];
         state[key] = nextState[key];
       }
-      if (!saveState()) {
+      if (!saveState({ cloudMode })) {
         for (const key of keys) state[key] = previous[key];
         setProgressShareStatus('保存できませんでした。端末の空き容量やブラウザーの保存設定を確認してください。', true);
         showToast('学習記録を保存できませんでした');
@@ -1375,7 +1544,7 @@
         const nextState = mode === 'overwrite'
           ? buildOverwrittenProgressState(imported)
           : mergeProgressStates(state, imported);
-        if (!applyImportedProgressState(nextState)) return false;
+        if (!applyImportedProgressState(nextState, mode === 'overwrite' ? 'replace' : 'prefer-local')) return false;
         const message = mode === 'overwrite' ? '学習記録を上書きして読み込みました' : '学習記録をマージして読み込みました';
         setProgressShareStatus(message + '。');
         showToast(message);
@@ -1693,26 +1862,26 @@
 
     function setLevel(lvl) {
       state.level = lvl;
-      saveState();
+      saveState({ cloudMode: 'prefer-local' });
       pickNextQuestion();
     }
 
     function setMainMode(mode) {
       state.mainMode = mode;
-      saveState();
+      saveState({ cloudMode: 'prefer-local' });
       pickNextQuestion();
     }
 
     function setQuestionCount(count) {
       if (![10, 20, 30].includes(count)) return;
       state.questionCount = count;
-      saveState();
+      saveState({ cloudMode: 'prefer-local' });
       pickNextQuestion();
     }
 
     function toggleReviewOnly() {
       state.reviewOnly = !state.reviewOnly;
-      saveState();
+      saveState({ cloudMode: 'prefer-local' });
       pickNextQuestion();
     }
 
@@ -2391,7 +2560,7 @@
         return;
       }
       state.reviewOnly = true;
-      saveState();
+      saveState({ cloudMode: 'prefer-local' });
       switchView('study');
       pickNextQuestion();
     }
@@ -2421,7 +2590,7 @@
       state.totalAnswered = 0;
       state.totalCorrect = 0;
       state.reviewOnly = false;
-      saveState();
+      saveState({ cloudMode: 'replace' });
       cancelResetMistakes();
       renderWordbook();
       updateUIControls();
@@ -2452,13 +2621,15 @@
       loadState();
       initializeAuth();
       window.addEventListener('online', function () {
-        if (!currentUser?.id) return;
-        if (lastCloudSyncedUserId === currentUser.id && lastCloudSyncedEpoch === authUserEpoch) {
-          scheduleCloudProgressSave();
-        } else {
-          syncProgressForUser(currentUser);
-        }
+        if (currentUser?.id) syncProgressForUser(currentUser, { force: true });
       });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') flushPendingCloudProgress();
+        else refreshCloudProgressIfDue();
+      });
+      window.addEventListener('focus', refreshCloudProgressIfDue);
+      window.addEventListener('pagehide', flushPendingCloudProgress);
+      window.addEventListener('beforeunload', flushPendingCloudProgress);
       await initializeDatasets();
       pickNextQuestion();
     });
