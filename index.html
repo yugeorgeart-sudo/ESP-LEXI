@@ -85,6 +85,14 @@
     #data-manager-modal > div {
       min-width: 0;
     }
+    #legal-modal > div {
+      min-width: 0;
+      max-height: calc(100vh - 1rem);
+      max-height: calc(100dvh - 1rem);
+    }
+    .legal-content {
+      overflow-wrap: anywhere;
+    }
     #auth-panel {
       position: fixed;
       top: 0.5rem;
@@ -227,6 +235,7 @@
             <button id="auth-mode-toggle" type="button" onclick="toggleAuthMode()" class="mt-2 w-full text-left text-xs font-semibold text-ocean-700 hover:text-ocean-900">新規登録はこちら</button>
             <div class="my-3 flex items-center gap-2 text-[11px] text-slate-400"><span class="h-px flex-1 bg-sand-200"></span><span>または</span><span class="h-px flex-1 bg-sand-200"></span></div>
             <button type="button" onclick="signInWithGoogle()" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white hover:bg-sand-50 text-sm font-semibold text-slate-700">Googleでログイン</button>
+            <p class="mt-2 text-center text-[11px] text-slate-500"><button type="button" onclick="openLegalModal('terms')" class="text-ocean-700 underline underline-offset-2">利用規約</button><span class="mx-1">・</span><button type="button" onclick="openLegalModal('privacy')" class="text-ocean-700 underline underline-offset-2">プライバシーポリシー</button></p>
             <p id="auth-status" class="mt-3 text-xs leading-relaxed text-slate-600" role="status" aria-live="polite">認証状態を確認しています。</p>
           </div>
         </div>
@@ -568,6 +577,63 @@
 
   </main>
 
+  <footer class="border-t border-sand-200 bg-sand-50">
+    <nav class="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-4 text-xs text-slate-600" aria-label="法的情報">
+      <button type="button" onclick="openLegalModal('terms')" class="hover:text-ocean-800 underline underline-offset-2">利用規約</button>
+      <button type="button" onclick="openLegalModal('privacy')" class="hover:text-ocean-800 underline underline-offset-2">プライバシーポリシー</button>
+      <button type="button" onclick="openLegalModal('disclaimer')" class="hover:text-ocean-800 underline underline-offset-2">免責事項・出典について</button>
+      <button type="button" onclick="openLegalModal('about')" class="hover:text-ocean-800 underline underline-offset-2">運営者情報・お問い合わせ</button>
+    </nav>
+  </footer>
+
+  <div id="legal-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" tabindex="-1" onclick="if(event.target===this) closeLegalModal()">
+    <div class="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-sand-50 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-sand-200 px-4 py-3 sm:px-6">
+        <h2 id="legal-modal-title" class="text-base font-bold text-ocean-900">サイト情報</h2>
+        <button type="button" onclick="closeLegalModal()" class="shrink-0 rounded-lg bg-sand-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sand-300">閉じる</button>
+      </div>
+      <div role="tablist" aria-label="サイト情報の項目" class="flex flex-wrap gap-1 border-b border-sand-200 bg-white px-3 py-2">
+        <button id="legal-tab-terms" type="button" role="tab" aria-controls="legal-panel-terms" aria-selected="true" onclick="switchLegalTab('terms')" class="rounded-lg bg-ocean-700 px-3 py-2 text-xs font-bold text-white">利用規約</button>
+        <button id="legal-tab-privacy" type="button" role="tab" aria-controls="legal-panel-privacy" aria-selected="false" onclick="switchLegalTab('privacy')" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sand-100">プライバシーポリシー</button>
+        <button id="legal-tab-disclaimer" type="button" role="tab" aria-controls="legal-panel-disclaimer" aria-selected="false" onclick="switchLegalTab('disclaimer')" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sand-100">免責事項・出典について</button>
+        <button id="legal-tab-about" type="button" role="tab" aria-controls="legal-panel-about" aria-selected="false" onclick="switchLegalTab('about')" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sand-100">運営者情報・お問い合わせ</button>
+      </div>
+      <div class="min-h-0 overflow-y-auto">
+        <section id="legal-panel-terms" role="tabpanel" aria-labelledby="legal-tab-terms" class="legal-content space-y-4 p-4 text-sm leading-7 text-slate-700 sm:p-6">
+          <div><h3 class="text-lg font-bold text-ocean-900">利用規約</h3><p class="text-xs text-slate-500">制定日：2026年11月28日</p></div>
+          <p>本規約は、当サイトが提供するスペイン語学習Webアプリ「ESP LEXI」（以下「本サービス」）の利用条件を定めるものです。利用者は、本サービスを利用することで本規約に同意したものとみなします。</p>
+          <section><h4 class="font-bold text-slate-900">1. 利用目的と範囲</h4><p>本サービスは、個人のスペイン語学習を目的として無料で提供されています。</p></section>
+          <section><h4 class="font-bold text-slate-900">2. 禁止事項</h4><p>利用者は、本サービスの利用にあたり以下の行為を行ってはなりません。</p><ul class="list-disc space-y-1 pl-5"><li>本サービスのプログラム、デザイン、付属データの無断複製、再配布、商用利用</li><li>自動化された手段（スクレイピング、ボット等）による過度なアクセスやサーバー負荷をかける行為</li><li>他者のアカウントの不正利用、または本サービスの運営を妨害する行為</li><li>第三者の著作権その他の権利を侵害する外部データの読み込み・共有</li></ul></section>
+          <section><h4 class="font-bold text-slate-900">3. サービスの変更・停止</h4><p>運営者は、事前の予告なく本サービスの内容変更、機能追加、または提供の停止・終了を行うことができるものとします。</p></section>
+          <section><h4 class="font-bold text-slate-900">4. 規約の変更</h4><p>運営者は、必要に応じて本規約を改定できるものとします。改定後の規約は本サービス上に掲示した時点から効力を生じます。</p></section>
+          <section><h4 class="font-bold text-slate-900">5. 準拠法</h4><p>本規約の解釈および適用は、日本法に準拠するものとします。</p></section>
+        </section>
+        <section id="legal-panel-privacy" role="tabpanel" aria-labelledby="legal-tab-privacy" class="legal-content hidden space-y-4 p-4 text-sm leading-7 text-slate-700 sm:p-6">
+          <div><h3 class="text-lg font-bold text-ocean-900">プライバシーポリシー</h3><p class="text-xs text-slate-500">制定日：2026年11月28日</p></div>
+          <p>本サービスは、利用者のプライバシーを尊重し、個人情報を適切に取り扱います。</p>
+          <section><h4 class="font-bold text-slate-900">1. 取得する情報</h4><ul class="list-disc space-y-1 pl-5"><li>ローカル保存データ：学習設定、正誤履歴、スコア記録（ブラウザの保存領域に記録）</li><li>アカウント・同期機能利用時：メールアドレス、認証識別子（Googleログイン等を利用した場合のアカウント識別情報）、クラウドに同期される学習記録</li></ul></section>
+          <section><h4 class="font-bold text-slate-900">2. 利用目的</h4><p>取得した情報は、以下の目的のみに利用します。</p><ul class="list-disc space-y-1 pl-5"><li>学習進捗・誤答復習データの保存および複数端末間での同期</li><li>ログイン認証および不正利用の防止</li><li>お問い合わせへの対応およびサービス改善</li></ul></section>
+          <section><h4 class="font-bold text-slate-900">3. 外部サービスの利用</h4><p>本サービスは、ホスティングおよび認証・データ同期のために以下の外部サービスを利用する場合があります。各サービスにおける情報の取り扱いは、各提供事業者のプライバシーポリシーに基づきます。</p><ul class="list-disc space-y-1 pl-5"><li>ホスティング：GitHub Pages</li><li>認証・データ同期：Supabase（Googleログイン利用時は Google の認証サービスを含む）</li><li>フォント・UI配信：Google Fonts、jsDelivr、Tailwind CSS CDN</li></ul></section>
+          <section><h4 class="font-bold text-slate-900">4. 第三者提供の禁止</h4><p>法令に基づく場合を除き、本人の同意なく個人情報を第三者に提供することはありません。</p></section>
+          <section><h4 class="font-bold text-slate-900">5. データの削除・退会方法</h4><ul class="list-disc space-y-1 pl-5"><li>ブラウザ内の学習記録は、アプリ内の「学習記録リセット」またはブラウザのサイトデータ削除により消去できます。</li><li>アカウントおよびクラウド上の同期データの削除を希望される場合は、ご登録のメールアドレスを明記のうえお問い合わせ窓口までご連絡ください（本人確認のため、登録メールアドレスからのご連絡をお願いする場合があります。通常、確認後7日以内を目安に削除対応を行います）。</li></ul></section>
+        </section>
+        <section id="legal-panel-disclaimer" role="tabpanel" aria-labelledby="legal-tab-disclaimer" class="legal-content hidden space-y-4 p-4 text-sm leading-7 text-slate-700 sm:p-6">
+          <h3 class="text-lg font-bold text-ocean-900">免責事項・出典について</h3>
+          <section><h4 class="font-bold text-slate-900">1. 学習データの正確性について</h4><p>本サービスに表示される語彙、例文、日本語訳、文法メモは、独自の学習用データセット（AI生成および編集を含む）に基づいています。内容の正確性・完全性・最新性について保証するものではなく、誤りや不自然な表現が含まれる場合があります。</p></section>
+          <section><h4 class="font-bold text-slate-900">2. RAE（Real Academia Española）との関係について</h4><p>本サービスのデータ作成にあたっては、文法・用法の確認のために Real Academia Española（RAE）の公開資料等を参考にしていますが、本サービスは RAE の公式アプリ・提携サービスではなく、表示内容は RAE の公式見解・解説ではありません。</p></section>
+          <section><h4 class="font-bold text-slate-900">3. 損害等の免責</h4><p>本サービスの利用または利用不能、データの消失、外部サービスの障害等により利用者に生じた損害について、運営者は一切の責任を負いません。機種変更の際には、重要な学習記録をアプリ内の「JSONを書き出す」機能を用いてバックアップを取ることを推奨します。</p></section>
+          <section><h4 class="font-bold text-slate-900">4. 外部データおよび共有データの取り扱いについて</h4><p>利用者が「データ読込」または「学習記録の共有」機能を用いて独自に取り込んだファイルやJSONデータの管理および権利関係については、利用者自身の責任において行うものとし、運営者は一切の責任を負いません。</p></section>
+        </section>
+        <section id="legal-panel-about" role="tabpanel" aria-labelledby="legal-tab-about" class="legal-content hidden space-y-4 p-4 text-sm leading-7 text-slate-700 sm:p-6">
+          <h3 class="text-lg font-bold text-ocean-900">運営者情報・お問い合わせ</h3>
+          <ul class="list-disc space-y-1 pl-5"><li>アプリ名：ESP LEXI</li><li>運営者（著作者）：El Chiquito</li><li>お問い合わせ窓口：<a href="mailto:elchiquito@gmail.com" class="break-all text-ocean-700 underline">elchiquito@gmail.com</a></li></ul>
+          <p>※不具合報告、学習データの誤りのご指摘、アカウント削除のご依頼は上記窓口までご連絡ください。いただいたすべてのご連絡は拝見いたしますが、すべてに返信できない場合がございます。予めご了承ください。</p>
+          <section class="border-t border-sand-200 pt-3"><h4 class="font-bold text-slate-900">更新履歴</h4><p>・2026年11月28日：利用規約、プライバシーポリシー、免責事項を公開しました。</p><p>・2026年11月30日：プライバシーポリシーの外部サービス・削除手順の記載、および免責事項の外部データに関する項目を追記しました。</p></section>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Dataset manager -->
   <div id="data-manager-modal" class="hidden fixed inset-0 z-40 bg-slate-950/50 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="data-manager-title">
     <div class="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-4">
@@ -691,6 +757,66 @@
       status.textContent = message;
       status.className = 'mt-3 text-xs leading-relaxed ' +
         (kind === 'error' ? 'text-rose-700' : kind === 'success' ? 'text-emerald-700' : 'text-slate-600');
+    }
+
+    const LEGAL_SECTIONS = ['terms', 'privacy', 'disclaimer', 'about'];
+    let legalModalReturnFocus = null;
+
+    function setLegalHash(section) {
+      const url = window.location.pathname + window.location.search + '#' + section;
+      window.history.replaceState(window.history.state, '', url);
+    }
+
+    function switchLegalTab(section, updateHash = true) {
+      if (!LEGAL_SECTIONS.includes(section)) return;
+      LEGAL_SECTIONS.forEach(key => {
+        const selected = key === section;
+        const tab = document.getElementById('legal-tab-' + key);
+        const panel = document.getElementById('legal-panel-' + key);
+        if (tab) {
+          tab.setAttribute('aria-selected', String(selected));
+          tab.className = selected
+            ? 'rounded-lg bg-ocean-700 px-3 py-2 text-xs font-bold text-white'
+            : 'rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sand-100';
+        }
+        if (panel) panel.classList.toggle('hidden', !selected);
+      });
+      if (updateHash) setLegalHash(section);
+    }
+
+    function openLegalModal(section, fromHash = false) {
+      if (!LEGAL_SECTIONS.includes(section)) return;
+      const modal = document.getElementById('legal-modal');
+      if (!modal) return;
+      if (modal.classList.contains('hidden')) legalModalReturnFocus = document.activeElement;
+      switchLegalTab(section, !fromHash);
+      modal.classList.remove('hidden');
+      modal.focus();
+    }
+
+    function closeLegalModal() {
+      const modal = document.getElementById('legal-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      if (LEGAL_SECTIONS.includes(window.location.hash.slice(1).toLowerCase())) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
+      if (legalModalReturnFocus && typeof legalModalReturnFocus.focus === 'function') legalModalReturnFocus.focus();
+      legalModalReturnFocus = null;
+    }
+
+    function openLegalHashFromLocation() {
+      const section = window.location.hash.slice(1).toLowerCase();
+      if (LEGAL_SECTIONS.includes(section)) openLegalModal(section, true);
+    }
+
+    function handleLegalModalKeydown(event) {
+      if (event.key !== 'Escape') return;
+      const modal = document.getElementById('legal-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        event.preventDefault();
+        closeLegalModal();
+      }
     }
 
     function toggleAuthPanel(forceOpen) {
@@ -2663,6 +2789,8 @@
 
     // Initialize application on page load
     window.addEventListener('DOMContentLoaded', async function () {
+      window.addEventListener('keydown', handleLegalModalKeydown);
+      openLegalHashFromLocation();
       initializeCloudSyncStatusVisibility();
       loadState();
       initializeAuth();
