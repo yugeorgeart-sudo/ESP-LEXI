@@ -90,6 +90,10 @@
       max-height: calc(100vh - 1rem);
       max-height: calc(100dvh - 1rem);
     }
+    #welcome-modal > div {
+      max-height: calc(100vh - 1rem);
+      max-height: calc(100dvh - max(1rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+    }
     .legal-content {
       overflow-wrap: anywhere;
     }
@@ -206,6 +210,7 @@
         </button>
       </nav>
       <div class="flex items-center gap-2">
+        <button type="button" onclick="openWelcomeModal()" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ocean-600 text-xs font-bold text-sand-100 hover:bg-ocean-800" aria-label="アプリについて / ガイド" title="アプリについて / ガイド">?</button>
         <span id="dataset-total-badge" class="text-xs font-semibold text-sand-100 bg-ocean-800 px-2.5 py-1.5 rounded-lg">0語</span>
         <button type="button" onclick="openDataManager()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-coral-500 hover:bg-coral-600 text-white transition">データ読込</button>
         <div id="auth-area" class="relative">
@@ -242,6 +247,36 @@
       </div>
     </div>
   </header>
+
+  <div id="welcome-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="welcome-modal-title" tabindex="-1" onclick="if(event.target===this) closeWelcomeModal()">
+    <div class="flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-sand-200 bg-sand-50 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-sand-200 px-4 py-3 sm:px-6">
+        <div class="min-w-0">
+          <h2 id="welcome-modal-title" class="text-lg font-bold text-ocean-900 sm:text-xl">ESP LEXI へようこそ</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">CEFR A1〜C2対応・スペイン語語彙＆動詞活用トレーニング</p>
+        </div>
+        <button type="button" onclick="closeWelcomeModal()" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-slate-500 hover:bg-sand-200 hover:text-slate-800" aria-label="ウェルカム画面を閉じる">×</button>
+      </div>
+      <div class="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6">
+        <ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
+          <li>CEFRレベル別（A1〜C2）のスペイン語語彙学習と動詞活用トレーニングができます。</li>
+          <li>段階的なヒント機能や復習サポートで、無理なく学習内容を定着できます。</li>
+          <li>ブラウザ上ですぐに使え、学習履歴はこの端末に自動保存されます。</li>
+        </ul>
+        <section class="rounded-xl border border-ocean-200 bg-ocean-50 p-3 sm:p-4">
+          <h3 class="text-sm font-bold text-ocean-900">ログインとクラウド同期</h3>
+          <ul class="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-700 sm:text-sm">
+            <li>ログインしなくても、ゲストとしてすぐに学習を始められます。</li>
+            <li>Googleアカウントでログインすると学習進捗がクラウドに自動同期され、PC・スマートフォンなど複数の端末で続きから学習できます。</li>
+          </ul>
+        </section>
+      </div>
+      <div class="flex flex-col-reverse gap-2 border-t border-sand-200 bg-white p-3 sm:flex-row sm:justify-end sm:p-4">
+        <button type="button" onclick="closeWelcomeModal()" class="rounded-xl border border-sand-300 bg-sand-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-sand-100">ログインせずに始める</button>
+        <button type="button" onclick="startGoogleLoginFromWelcome()" class="rounded-xl bg-ocean-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-ocean-800">Googleでログインして始める</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Container -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
@@ -345,7 +380,7 @@
 
           <div class="flex items-center gap-2">
             <!-- Progressive Hint Button -->
-            <button type="button" id="hint-btn" onclick="showNextHint()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            <button type="button" id="hint-btn" onclick="showNextHint()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition disabled:cursor-not-allowed disabled:opacity-50">
               <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
               </svg>
@@ -677,6 +712,7 @@
     const STORAGE_KEY = 'entre_mareas_state_v3';
     const CLOUD_PENDING_STORAGE_PREFIX = 'entre_mareas_cloud_pending_v1:';
     const CLOUD_SYNC_STATUS_VISIBILITY_KEY = 'esp_lexi_cloud_sync_status_visible_v1';
+    const WELCOME_SEEN_STORAGE_KEY = 'esp_lexi_welcome_seen_v1';
     const CLOUD_PENDING_SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2);
     // Supabase Auth configuration; the publishable key is intended for browser clients.
     const SUPABASE_URL = 'https://icxtyqwgecxpgjbjwuec.supabase.co';
@@ -685,6 +721,7 @@
     let authMode = 'login';
     let authStateSubscription = null;
     let currentUser = null;
+    let welcomeModalReturnFocus = null;
     let cloudSyncStatusVisible = false;
     let authUserEpoch = 0;
     let cloudSyncInProgress = false;
@@ -812,11 +849,58 @@
 
     function handleLegalModalKeydown(event) {
       if (event.key !== 'Escape') return;
+      const welcomeModal = document.getElementById('welcome-modal');
+      if (welcomeModal && !welcomeModal.classList.contains('hidden')) {
+        event.preventDefault();
+        closeWelcomeModal();
+        return;
+      }
       const modal = document.getElementById('legal-modal');
       if (modal && !modal.classList.contains('hidden')) {
         event.preventDefault();
         closeLegalModal();
       }
+    }
+
+    function markWelcomeSeen() {
+      try {
+        localStorage.setItem(WELCOME_SEEN_STORAGE_KEY, 'true');
+      } catch (error) {
+        console.error('Unable to save welcome modal state:', error);
+      }
+    }
+
+    function openWelcomeModal() {
+      const modal = document.getElementById('welcome-modal');
+      if (!modal) return;
+      if (modal.classList.contains('hidden')) welcomeModalReturnFocus = document.activeElement;
+      toggleAuthPanel(false);
+      modal.classList.remove('hidden');
+      modal.focus();
+    }
+
+    function closeWelcomeModal() {
+      const modal = document.getElementById('welcome-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      markWelcomeSeen();
+      if (welcomeModalReturnFocus && typeof welcomeModalReturnFocus.focus === 'function') welcomeModalReturnFocus.focus();
+      welcomeModalReturnFocus = null;
+    }
+
+    function showWelcomeForFirstVisit() {
+      try {
+        if (localStorage.getItem(WELCOME_SEEN_STORAGE_KEY) === 'true') return;
+      } catch (error) {
+        console.error('Unable to read welcome modal state:', error);
+      }
+      if (currentUser || !document.getElementById('legal-modal')?.classList.contains('hidden')) return;
+      openWelcomeModal();
+    }
+
+    function startGoogleLoginFromWelcome() {
+      closeWelcomeModal();
+      void signInWithGoogle();
     }
 
     function toggleAuthPanel(forceOpen) {
@@ -847,6 +931,7 @@
       userActions.classList.toggle('hidden', !isLoggedIn);
       userActions.classList.toggle('flex', isLoggedIn);
       if (isLoggedIn) {
+        markWelcomeSeen();
         emailDisplay.textContent = user.email || user.user_metadata?.full_name || 'ログイン中';
         document.getElementById('auth-panel').classList.add('hidden');
       } else {
@@ -1344,10 +1429,12 @@
         renderAuthUser(user);
         setAuthStatus(data.session?.user ? 'ログイン中です。' : 'ログインは任意です。ログインしなくても学習機能を使えます。');
         if (user) window.setTimeout(() => syncProgressForUser(user), 0);
+        else showWelcomeForFirstVisit();
       } catch (error) {
         console.error('Supabase Auth initialization failed:', error);
         setAuthStatus('認証機能を初期化できませんでした。ネット接続または認証サービスの設定を確認してください。', 'error');
         showToast('ログイン機能は利用できませんが、学習機能はそのまま使えます');
+        showWelcomeForFirstVisit();
       }
     }
 
@@ -2276,7 +2363,9 @@
         mistakeTag.classList.add('hidden');
       }
 
-      document.getElementById('hint-btn-text').textContent = 'ヒントを見る (0/3)';
+      document.getElementById('hint-btn-text').textContent =
+        state.mainMode === 'output' ? 'ヒントを見る (0/3)' : '語彙の補足説明を見る';
+      document.getElementById('hint-btn').disabled = false;
       document.getElementById('hint-box').classList.add('hidden');
       document.getElementById('hint-list').innerHTML = '';
       document.getElementById('feedback-panel').classList.add('hidden');
@@ -2347,7 +2436,9 @@
     function showNextHint() {
       const item = state.currentQuestion;
       const ex = state.activeExample;
-      if (!item || state.hintStep >= 3) return;
+      const isOutputMode = state.mainMode === 'output';
+      const maxHintSteps = isOutputMode ? 3 : 1;
+      if (!item || state.hintStep >= maxHintSteps) return;
 
       state.hintStep += 1;
       const hintBox = document.getElementById('hint-box');
@@ -2355,12 +2446,17 @@
       const hintBtnText = document.getElementById('hint-btn-text');
 
       hintBox.classList.remove('hidden');
-      hintBtnText.textContent = `ヒントを見る (${state.hintStep}/3)`;
+      hintBtnText.textContent = isOutputMode
+        ? `ヒントを見る (${state.hintStep}/3)`
+        : '補足説明を表示しました';
+      if (!isOutputMode) document.getElementById('hint-btn').disabled = true;
 
-      const targetWord = state.mainMode === 'output' ? ex.answer : item.lemma;
       const li = document.createElement('li');
 
-      if (state.hintStep === 1) {
+      if (!isOutputMode) {
+        li.textContent = `語彙の補足説明: ${item.raeDefinition || 'この語彙に補足説明は登録されていません。'}`;
+      } else if (state.hintStep === 1) {
+        const targetWord = ex.answer;
         // Mask characters so the answer itself is never revealed
         const maskedPattern = targetWord
           .split('')
@@ -2368,6 +2464,7 @@
           .join('');
         li.textContent = `文字数と構成の目安: ${maskedPattern}（全 ${targetWord.length} 文字 / 品詞: ${item.pos}）`;
       } else if (state.hintStep === 2) {
+        const targetWord = ex.answer;
         // Show only the first letter of the core word (without article)
         const articleMatch = targetWord.match(/^(el|la|los|las|un|una)\s+/i);
         const articlePrefix = articleMatch ? `定冠詞/不定冠詞付き（${articleMatch[1]} + ...）、` : '';
@@ -2379,11 +2476,7 @@
         const safeGrammarNote = ex.grammarFocus
           ? ex.grammarFocus.replace(new RegExp(escapeRegExp(ex.answer), 'gi'), '〇〇')
           : '';
-        if (state.mainMode === 'output') {
-          li.textContent = `文法ポイント: ${safeGrammarNote} / 語彙の補足説明: ${item.raeDefinition}`;
-        } else {
-          li.textContent = `語彙の補足説明: ${item.raeDefinition}`;
-        }
+        li.textContent = `文法ポイント: ${safeGrammarNote} / 語彙の補足説明: ${item.raeDefinition}`;
       }
 
       hintList.appendChild(li);
