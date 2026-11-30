@@ -1,6 +1,8 @@
 {
+  "id": "/ESP-LEXI/",
   "name": "ESP LEXI",
   "short_name": "ESP LEXI",
+  "description": "CEFR A1〜C2対応・スペイン語語彙＆動詞活用トレーニングアプリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,22 +10,22 @@
   "theme_color": "#0b2b39",
   "icons": [
     {
-      "src": "./ESP LEXI app icon1.jpg",
-      "sizes": "790x790",
-      "type": "image/jpeg",
-      "purpose": "any"
-    },
-    {
-      "src": "./pwa-icons/esp-lexi-192.jpg",
+      "src": "./pwa-icons/esp-lexi-192.png",
       "sizes": "192x192",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./pwa-icons/esp-lexi-512.jpg",
+      "src": "./pwa-icons/esp-lexi-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./pwa-icons/esp-lexi-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
