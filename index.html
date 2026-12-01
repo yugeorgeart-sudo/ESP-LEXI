@@ -648,7 +648,7 @@
           <p>本サービスは、利用者のプライバシーを尊重し、個人情報を適切に取り扱います。</p>
           <section><h4 class="font-bold text-slate-900">1. 取得する情報</h4><ul class="list-disc space-y-1 pl-5"><li>ローカル保存データ：学習設定、正誤履歴、スコア記録（ブラウザの保存領域に記録）</li><li>アカウント・同期機能利用時：メールアドレス、認証識別子（Googleログイン等を利用した場合のアカウント識別情報）、クラウドに同期される学習記録</li></ul></section>
           <section><h4 class="font-bold text-slate-900">2. 利用目的</h4><p>取得した情報は、以下の目的のみに利用します。</p><ul class="list-disc space-y-1 pl-5"><li>学習進捗・誤答復習データの保存および複数端末間での同期</li><li>ログイン認証および不正利用の防止</li><li>お問い合わせへの対応およびサービス改善</li></ul></section>
-          <section><h4 class="font-bold text-slate-900">3. 外部サービスの利用</h4><p>本サービスは、ホスティングおよび認証・データ同期のために以下の外部サービスを利用する場合があります。各サービスにおける情報の取り扱いは、各提供事業者のプライバシーポリシーに基づきます。</p><ul class="list-disc space-y-1 pl-5"><li>ホスティング：GitHub Pages</li><li>認証・データ同期：Supabase（Googleログイン利用時は Google の認証サービスを含む）</li><li>フォント・UI配信：Google Fonts、jsDelivr、Tailwind CSS CDN</li></ul></section>
+          <section><h4 class="font-bold text-slate-900">3. 外部サービスの利用</h4><p>本サービスは、ホスティングおよび認証・データ同期のために以下の外部サービスを利用する場合があります。各サービスにおける情報の取り扱いは、各提供事業者のプライバシーポリシーに基づきます。</p><ul class="list-disc space-y-1 pl-5"><li>ホスティング：GitHub Pages</li><li>認証・データ同期：Supabase（Googleログイン利用時は Google の認証サービスを含む）</li><li>フォント・UI配信：Google Fonts、jsDelivr、Tailwind CSS CDN</li></ul><p class="mt-2">また、広告配信サービスとして忍者AdMaxを利用します。広告表示の最適化や効果測定等のため、同サービスがCookie等を使用する場合があります。</p></section>
           <section><h4 class="font-bold text-slate-900">4. 第三者提供の禁止</h4><p>法令に基づく場合を除き、本人の同意なく個人情報を第三者に提供することはありません。</p></section>
           <section><h4 class="font-bold text-slate-900">5. データの削除・退会方法</h4><ul class="list-disc space-y-1 pl-5"><li>ブラウザ内の学習記録は、アプリ内の「学習記録リセット」またはブラウザのサイトデータ削除により消去できます。</li><li>アカウントおよびクラウド上の同期データの削除を希望される場合は、ご登録のメールアドレスを明記のうえお問い合わせ窓口までご連絡ください（本人確認のため、登録メールアドレスからのご連絡をお願いする場合があります。通常、確認後7日以内を目安に削除対応を行います）。</li></ul></section>
         </section>
@@ -707,6 +707,50 @@
   <!-- Floating Toast Notification -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-ocean-900 text-sand-50 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-ocean-700">
   </div>
+
+  <style>
+    body { padding-bottom: 64px; }
+    #ad-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      min-height: 56px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 3px 40px 3px 8px;
+      background: rgba(253, 251, 247, 0.97);
+      border-top: 1px solid #efe4d0;
+      box-shadow: 0 -2px 8px rgba(11, 43, 57, 0.08);
+    }
+    #ad-banner-slot { width: 100%; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #ad-banner-close {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 9999px;
+      background: #efe4d0;
+      color: #334155;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    @media (max-width: 480px) { #ad-banner { padding-left: 4px; padding-right: 38px; } }
+  </style>
+  <aside id="ad-banner" aria-label="広告">
+    <div id="ad-banner-slot">
+      <!-- admax -->
+      <script src="https://adm.shinobi.jp/s/c05b023c40deac5398fc3756c80f2eb6"></script>
+      <!-- admax -->
+    </div>
+    <button id="ad-banner-close" type="button" aria-label="広告を閉じる" onclick="document.getElementById('ad-banner').style.display='none';document.body.style.paddingBottom='0'">×</button>
+  </aside>
 
   <script>
     const STORAGE_KEY = 'entre_mareas_state_v3';
