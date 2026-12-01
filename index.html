@@ -718,7 +718,7 @@
       max-width: 100%;
       overflow: hidden;
       min-height: 56px;
-      z-index: 20;
+      z-index: 30;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -729,31 +729,9 @@
       box-shadow: 0 -2px 8px rgba(11, 43, 57, 0.08);
     }
     #ad-banner-slot { width: 100%; max-width: 100%; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    #ad-banner-slot .ad-banner-pc { display: none; width: 100%; max-width: 100%; overflow: hidden; }
-    #ad-banner-slot .ad-banner-sp { display: block; width: 100%; max-width: 100%; overflow: hidden; }
-    #ad-banner-right {
-      display: none;
-      position: fixed;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 160px;
-      max-width: calc(100vw - 24px);
-      max-height: 80vh;
-      overflow: hidden;
-      z-index: 20;
-      box-sizing: border-box;
-      padding: 6px;
-      background: rgba(253, 251, 247, 0.97);
-      border: 1px solid #efe4d0;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(11, 43, 57, 0.12);
-    }
-    #ad-banner-right-slot { width: 100%; max-width: 100%; max-height: calc(80vh - 12px); overflow: hidden; }
     @media (min-width: 768px) {
-      body { padding-right: 184px; }
-      #ad-banner { display: none; }
-      #ad-banner-right { display: flex; align-items: center; justify-content: center; }
+      #ad-banner-right,
+      #ad-banner-right-slot { display: none !important; }
     }
     @media (max-width: 480px) { #ad-banner { padding-left: 4px; padding-right: 4px; } }
   </style>
@@ -761,13 +739,6 @@
     <div id="ad-banner-slot">
       <!-- admax -->
       <script src="https://adm.shinobi.jp/s/c05b023c40deac5398fc3756c80f2eb6"></script>
-      <!-- admax -->
-    </div>
-  </aside>
-  <aside id="ad-banner-right" aria-label="広告">
-    <div id="ad-banner-right-slot">
-      <!-- admax -->
-      <script src="https://adm.shinobi.jp/s/bd415eaae90428556531c608294ade4f"></script>
       <!-- admax -->
     </div>
   </aside>
