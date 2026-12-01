@@ -709,15 +709,18 @@
   </div>
 
   <style>
-    /* スマホ版（767px以下）: 画面上部への割り込みを抑え、下部枠の余白・サイズを最小化 */
+    /* スマホ版（767px以下）のみ画面最下部に固定表示し、上側への割り込みや移動を防止 */
     body {
       padding-bottom: 58px;
+      padding-right: 0;
     }
     #ad-banner {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      position: fixed !important;
+      top: auto !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      transform: none !important;
       width: 100%;
       max-width: 100vw;
       height: 54px;
@@ -743,64 +746,38 @@
       justify-content: center;
       overflow: hidden;
     }
+    /* 右側広告枠は常時非表示 */
     #ad-banner-right {
-      display: none;
+      display: none !important;
     }
 
-    /* 広告スクリプトが画面上部へ要素を挿入した場合の抑制 */
+    /* 広告スクリプトが画面上部や枠外へ要素を挿入した場合の抑制 */
     body > [id*="admax"]:not(#ad-banner):not(#ad-banner-right),
     body > [class*="admax"]:not(#ad-banner):not(#ad-banner-right) {
+      display: none !important;
       max-height: 0 !important;
       overflow: hidden !important;
     }
 
-    /* 枠内の外部広告要素が枠を超えるのを防止 */
     #ad-banner-slot > *,
     #ad-banner-right-slot > * {
+      position: static !important;
+      top: auto !important;
       max-width: 100% !important;
       max-height: 100% !important;
       margin-left: auto !important;
       margin-right: auto !important;
     }
 
-    /* PC版（768px以上）: 右側サイド枠の幅・余白を控えめにして学習エリアとのバランスを最適化 */
+    /* PC版（768px以上）ではスマホ用広告も非表示 */
     @media (min-width: 768px) {
       body {
         padding-bottom: 16px;
-        padding-right: 172px;
+        padding-right: 0;
       }
-      #ad-banner {
-        display: none !important;
-      }
+      #ad-banner,
       #ad-banner-right {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: fixed;
-        top: 50%;
-        right: 8px;
-        transform: translateY(-50%);
-        width: 156px;
-        max-width: 156px;
-        max-height: calc(100vh - 96px);
-        overflow: hidden;
-        z-index: 30;
-        box-sizing: border-box;
-        padding: 4px;
-        margin: 0;
-        background: rgba(253, 251, 247, 0.96);
-        border: 1px solid #efe4d0;
-        border-radius: 10px;
-        box-shadow: 0 1px 4px rgba(11, 43, 57, 0.08);
-      }
-      #ad-banner-right-slot {
-        width: 100%;
-        max-width: 148px;
-        max-height: calc(100vh - 106px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
+        display: none !important;
       }
     }
 
@@ -826,31 +803,60 @@
       <!-- admax -->
     </div>
   </aside>
-  <aside id="ad-banner-right" aria-label="広告">
-    <div id="ad-banner-right-slot">
-      <!-- admax -->
-      <script src="https://adm.shinobi.jp/s/bd415eaae90428556531c608294ade4f"></script>
-      <!-- admax -->
-    </div>
+  <aside id="ad-banner-right" aria-hidden="true">
+    <div id="ad-banner-right-slot"></div>
   </aside>
   <script>
+    function hideStrayAdElements() {
+      try {
+        const protectedIds = new Set([
+          'ad-banner',
+          'ad-banner-slot',
+          'ad-banner-right',
+          'ad-banner-right-slot',
+          'toast',
+          'auth-panel',
+          'welcome-modal',
+          'legal-modal',
+          'data-manager-modal'
+        ]);
+        Array.from(document.body.children).forEach(el => {
+          if (protectedIds.has(el.id)) return;
+          if (el.tagName === 'HEADER' || el.tagName === 'MAIN' || el.tagName === 'FOOTER' || el.tagName === 'SCRIPT') return;
+          const idOrClass = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`.toLowerCase();
+          const hasAdFrame = Boolean(el.querySelector && el.querySelector('iframe[src*="shinobi"], iframe[src*="admax"], script[src*="shinobi"], script[src*="admax"]'));
+          if (idOrClass.includes('admax') || idOrClass.includes('shinobi') || hasAdFrame) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      } catch (e) {
+        // 広告要素の整形失敗時はアプリ本体へ影響させない
+      }
+    }
+
     function syncAdSlotVisibility() {
-      const slots = [
-        { container: document.getElementById('ad-banner'), slot: document.getElementById('ad-banner-slot'), isMobileOnly: true },
-        { container: document.getElementById('ad-banner-right'), slot: document.getElementById('ad-banner-right-slot'), isMobileOnly: false }
-      ];
-      const isDesktop = window.innerWidth >= 768;
-      slots.forEach(({ container, slot, isMobileOnly }) => {
+      try {
+        hideStrayAdElements();
+        const container = document.getElementById('ad-banner');
+        const slot = document.getElementById('ad-banner-slot');
+        const rightContainer = document.getElementById('ad-banner-right');
+        if (rightContainer) {
+          rightContainer.style.setProperty('display', 'none', 'important');
+        }
         if (!container || !slot) return;
-        if (isMobileOnly && isDesktop) {
-          container.style.display = 'none';
+
+        const isMobile = window.innerWidth < 768;
+        if (!isMobile) {
+          container.style.setProperty('display', 'none', 'important');
           return;
         }
-        if (!isMobileOnly && !isDesktop) {
-          container.style.display = 'none';
-          return;
-        }
-        container.style.display = 'flex';
+
+        container.style.setProperty('display', 'flex', 'important');
+        container.style.setProperty('position', 'fixed', 'important');
+        container.style.setProperty('top', 'auto', 'important');
+        container.style.setProperty('bottom', '0', 'important');
+        container.style.setProperty('transform', 'none', 'important');
+
         const hasRenderedChild = Array.from(slot.children).some(child => {
           if (child.tagName === 'SCRIPT') return false;
           const rect = child.getBoundingClientRect();
@@ -858,14 +864,18 @@
         });
         container.style.opacity = hasRenderedChild ? '1' : '0';
         container.style.pointerEvents = hasRenderedChild ? 'auto' : 'none';
-      });
+      } catch (e) {
+        // 広告表示制御の例外を無視
+      }
     }
+
     window.addEventListener('load', () => {
       syncAdSlotVisibility();
       setTimeout(syncAdSlotVisibility, 800);
       setTimeout(syncAdSlotVisibility, 2500);
     });
     window.addEventListener('resize', syncAdSlotVisibility);
+    window.addEventListener('scroll', syncAdSlotVisibility, { passive: true });
   </script>
 
   <script>
@@ -3073,4 +3083,3 @@
   </script>
 </body>
 </html>
-```
