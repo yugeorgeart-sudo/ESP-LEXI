@@ -130,28 +130,100 @@
       flex-shrink: 0;
       white-space: nowrap;
     }
-    @media (max-width: 480px) {
-      header > div {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.625rem;
-      }
-      header > div > div:first-child {
-        align-self: flex-start;
-      }
-      header nav {
+    @media (max-width: 639px) {
+      #header-layout {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.375rem 0.5rem;
+        padding: 0.5rem 0.625rem;
       }
-      header nav button {
+      #header-brand {
+        min-width: 0;
+        gap: 0.5rem;
+      }
+      #header-brand > img,
+      #header-brand > div:first-child {
+        width: 1.75rem;
+        height: 1.75rem;
+        flex: 0 0 1.75rem;
+      }
+      #header-brand > div:first-child svg {
+        width: 1rem;
+        height: 1rem;
+      }
+      #header-brand h1 {
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+      #header-brand .header-level-label {
+        display: none;
+      }
+      #header-nav {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        width: auto;
+        gap: 0.125rem;
+        padding: 0.125rem;
+        justify-self: end;
+      }
+      #header-nav button {
         justify-content: center;
-        padding-inline: 0.5rem;
+        gap: 0.25rem;
+        padding: 0.25rem 0.375rem;
+        font-size: 0.6875rem;
+        white-space: nowrap;
       }
-      header > div > div:last-child {
+      #header-actions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+        width: 100%;
         justify-content: flex-end;
         flex-wrap: wrap;
+        gap: 0.25rem;
       }
+      #header-actions > button:first-child {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      #dataset-total-badge {
+        padding: 0.25rem 0.375rem;
+        font-size: 0.625rem;
+      }
+      #header-actions > button[onclick="openDataManager()"] {
+        padding: 0.25rem 0.4rem;
+        font-size: 0.625rem;
+        white-space: nowrap;
+      }
+      #auth-open-button {
+        padding: 0.25rem 0.45rem;
+        font-size: 0.625rem;
+        white-space: nowrap;
+      }
+      #auth-user-actions {
+        flex-wrap: nowrap;
+        gap: 0.25rem;
+      }
+      #auth-email-display {
+        max-width: 4rem;
+        font-size: 0.625rem;
+      }
+      #cloud-sync-status {
+        max-width: 5rem;
+        font-size: 0.5625rem;
+        line-height: 1.1;
+      }
+      #cloud-sync-toggle,
+      #auth-user-actions > button {
+        padding: 0.25rem 0.4rem;
+        font-size: 0.5625rem;
+      }
+      #auth-area {
+        min-width: 0;
+      }
+    }
+    @media (max-width: 480px) {
       #quiz-card {
         padding: 1rem;
       }
@@ -189,18 +261,18 @@
 
   <!-- Top Header -->
   <header class="bg-ocean-900 text-sand-50 shadow-md sticky top-0 z-30">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
+    <div id="header-layout" class="max-w-4xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div id="header-brand" class="flex items-center gap-2.5">
         <img src="./ESP LEXI app icon1.jpg" alt="ESP LEXI" class="w-9 h-9 rounded-xl object-cover shadow-inner" />
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ESP LEXI <span class="text-xs font-normal text-ocean-200 ml-1">CEFR A1–C2</span></h1>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ESP LEXI <span class="header-level-label text-xs font-normal text-ocean-200 ml-1">CEFR A1–C2</span></h1>
           <p class="text-[11px] text-ocean-200 hidden sm:block">スペイン語トレーナー · A1–C2</p>
         </div>
 
       </div>
 
       <!-- View Switcher -->
-      <nav class="flex items-center gap-1.5 bg-ocean-800 p-1 rounded-xl">
+      <nav id="header-nav" class="flex items-center gap-1.5 bg-ocean-800 p-1 rounded-xl">
         <button id="nav-study" onclick="switchView('study')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-sand-50 text-ocean-900 shadow-sm">
           学習する
         </button>
@@ -209,10 +281,10 @@
           <span id="nav-mistake-badge" class="hidden px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-coral-500 text-white">0</span>
         </button>
       </nav>
-      <div class="flex items-center gap-2">
+      <div id="header-actions" class="flex items-center gap-2">
         <button type="button" onclick="openWelcomeModal()" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ocean-600 text-xs font-bold text-sand-100 hover:bg-ocean-800" aria-label="アプリについて / ガイド" title="アプリについて / ガイド">?</button>
         <span id="dataset-total-badge" class="text-xs font-semibold text-sand-100 bg-ocean-800 px-2.5 py-1.5 rounded-lg">0語</span>
-        <button type="button" onclick="openDataManager()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-coral-500 hover:bg-coral-600 text-white transition">データ読込</button>
+        <button type="button" onclick="openDataManager()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-coral-500 hover:bg-coral-600 text-white transition"><span class="sm:hidden">読込</span><span class="hidden sm:inline">データ読込</span></button>
         <div id="auth-area" class="relative">
           <button id="auth-open-button" type="button" onclick="toggleAuthPanel()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ocean-700 hover:bg-ocean-600 text-white transition">ログイン</button>
           <div id="auth-user-actions" class="hidden min-w-0 flex-wrap items-center justify-end gap-1.5">
@@ -221,7 +293,7 @@
               <span id="cloud-sync-status" class="hidden max-w-36 text-[10px] leading-tight text-right whitespace-normal break-words" role="status" aria-live="polite"></span>
             </span>
             <button id="cloud-sync-toggle" type="button" onclick="toggleCloudSyncStatusVisibility()" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold bg-ocean-700 hover:bg-ocean-600 text-sand-100 transition" aria-controls="cloud-sync-status" aria-pressed="false">同期表示</button>
-            <button type="button" onclick="signOutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sand-100 hover:bg-sand-200 text-ocean-900 transition">ログアウト</button>
+            <button type="button" onclick="signOutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sand-100 hover:bg-sand-200 text-ocean-900 transition"><span class="sm:hidden">退出</span><span class="hidden sm:inline">ログアウト</span></button>
           </div>
           <div id="auth-panel" class="hidden absolute top-full right-0 mt-2 z-50 rounded-xl bg-white p-4 text-slate-800 shadow-xl border border-sand-200" role="dialog" aria-labelledby="auth-panel-title">
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -285,7 +357,7 @@
     <section id="view-study" class="space-y-5">
 
       <!-- Control Panel: CEFR Level, Mode, Sub-mode, Review Filter -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-sand-200 space-y-4">
+      <div id="study-control-panel" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-sand-200 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- CEFR Level Selector (A1 - C2) -->
           <div>
@@ -379,6 +451,7 @@
           </div>
 
           <div class="flex items-center gap-2">
+            <button type="button" onclick="returnToLevelSelection()" class="rounded-xl border border-sand-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-ocean-600 hover:bg-ocean-50 hover:text-ocean-900">レベル選択へ戻る</button>
             <!-- Progressive Hint Button -->
             <button type="button" id="hint-btn" onclick="showNextHint()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition disabled:cursor-not-allowed disabled:opacity-50">
               <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -557,6 +630,7 @@
             <div class="flex flex-wrap justify-center gap-2">
               <button type="button" onclick="startQuestionPhase(false)" class="px-5 py-2.5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-bold transition">もう一度出題</button>
               <button type="button" id="retry-mistakes-btn" onclick="startQuestionPhase(true)" class="px-5 py-2.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white text-sm font-bold transition">間違えた問題のみ出題</button>
+              <button type="button" onclick="returnToLevelSelection()" class="px-5 py-2.5 rounded-xl border border-sand-300 bg-white text-slate-700 text-sm font-bold transition hover:bg-sand-50">レベル選択へ</button>
             </div>
           </div>
       </div>
@@ -2157,6 +2231,7 @@
     }
     function pickNextQuestion() {
       updateUIControls();const count=getFilteredPoolCount();const emptyCard=document.getElementById('empty-review-card');const quizCard=document.getElementById('quiz-card');
+      document.getElementById('study-control-panel').classList.remove('hidden');
       if(!count){
         const title=document.getElementById('empty-state-title');
         const description=document.getElementById('empty-state-description');
@@ -2185,6 +2260,21 @@
         : `対象語彙${count}語から、重複なしで${actualCount}問出題します。`;
       document.getElementById('session-start-btn').textContent=state.mainMode==='input'?'インプット開始':'アウトプット開始';
       document.getElementById('retry-mistakes-btn').disabled=true;
+    }
+
+    function returnToLevelSelection() {
+      state.sessionStage='ready';
+      state.sessionQueue=[];
+      state.sessionIndex=-1;
+      state.sessionRequestedCount=0;
+      state.sessionCorrect=0;
+      state.sessionWrongIds=[];
+      state.currentQuestion=null;
+      state.activeExample=null;
+      state.exampleIndex=0;
+      state.hintStep=0;
+      state.answered=false;
+      pickNextQuestion();
     }
 
     function buildSessionQueue(limit, allowedIds = null) {
@@ -2220,6 +2310,7 @@
       state.sessionCorrect=0;
       state.sessionWrongIds=[];
       state.sessionStage='question';
+      document.getElementById('study-control-panel').classList.add('hidden');
       document.getElementById('session-start-panel').classList.add('hidden');
       document.getElementById('session-result-panel').classList.add('hidden');
       document.getElementById('quiz-question-content').classList.remove('hidden');
@@ -2243,6 +2334,7 @@
 
     function showSessionResults(keepLastAnswer = false) {
       state.sessionStage='results';
+      document.getElementById('study-control-panel').classList.remove('hidden');
       document.getElementById('session-start-panel').classList.add('hidden');
       if (!keepLastAnswer) document.getElementById('quiz-question-content').classList.add('hidden');
       document.getElementById('session-result-panel').classList.remove('hidden');
