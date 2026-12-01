@@ -715,6 +715,8 @@
       bottom: 0;
       left: 0;
       width: 100%;
+      max-width: 100%;
+      overflow: hidden;
       min-height: 56px;
       z-index: 20;
       display: flex;
@@ -726,16 +728,47 @@
       border-top: 1px solid #efe4d0;
       box-shadow: 0 -2px 8px rgba(11, 43, 57, 0.08);
     }
-    #ad-banner-slot { width: 100%; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #ad-banner-slot { width: 100%; max-width: 100%; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     @media (max-width: 480px) { #ad-banner { padding-left: 4px; padding-right: 4px; } }
   </style>
   <aside id="ad-banner" aria-label="広告">
-    <div id="ad-banner-slot">
-      <!-- admax -->
-      <script src="https://adm.shinobi.jp/s/c05b023c40deac5398fc3756c80f2eb6"></script>
-      <!-- admax -->
-    </div>
+    <div id="ad-banner-slot"></div>
   </aside>
+
+  <script>
+    (function () {
+      let activeAdMode = null;
+      function updateAdBanner() {
+        try {
+          const slot = document.getElementById('ad-banner-slot');
+          if (!slot) return;
+          const mode = window.innerWidth >= 768 ? 'pc' : 'sp';
+          if (mode === activeAdMode) return;
+          slot.innerHTML = '';
+          const script = document.createElement('script');
+          script.src = mode === 'pc'
+            ? 'https://adm.shinobi.jp/s/bd415eaae90428556531c608294ade4f'
+            : 'https://adm.shinobi.jp/s/c05b023c40deac5398fc3756c80f2eb6';
+          slot.appendChild(script);
+          activeAdMode = mode;
+        } catch (e) {
+          console.error('Ad banner update failed:', e);
+        }
+      }
+      try {
+        updateAdBanner();
+        window.addEventListener('resize', function () {
+          try {
+            updateAdBanner();
+          } catch (e) {
+            console.error('Ad banner resize failed:', e);
+          }
+        });
+      } catch (e) {
+        console.error('Ad banner initialization failed:', e);
+      }
+    })();
+  </script>
 
   <script>
     const STORAGE_KEY = 'entre_mareas_state_v3';
