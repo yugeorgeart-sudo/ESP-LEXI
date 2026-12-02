@@ -331,6 +331,31 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    body.quiz-session-active.quiz-feedback-active #quiz-question-content {
+      overflow: hidden;
+    }
+    body.quiz-session-active.quiz-feedback-active #feedback-panel:not(.hidden) {
+      display: flex;
+      flex: 1 1 0%;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      padding-top: 0.5rem;
+    }
+    body.quiz-session-active.quiz-feedback-active #feedback-content {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.quiz-session-active.quiz-feedback-active #quiz-next-actions {
+      flex: 0 0 auto;
+      padding-top: 0.5rem;
+      background: #fff;
+    }
     body.quiz-session-active #quiz-question-content > * {
       margin-top: 0;
     }
@@ -409,19 +434,23 @@
       font-size: 1rem;
       white-space: nowrap;
     }
-    body.quiz-session-active #question-prompt-area .font-serif {
-      font-size: clamp(1rem, 2.8vw, 1.125rem);
-      line-height: 1.45;
+    body.quiz-session-active #question-prompt-area h2 {
+      font-size: clamp(1.875rem, 3.75vw, 2.25rem);
+      line-height: 1.15;
+    }
+    body.quiz-session-active #question-prompt-area p.font-serif {
+      font-size: clamp(1.3125rem, 3vw, 1.5rem);
+      line-height: 1.4;
     }
     body.quiz-session-active #question-prompt-area #masked-blank-slot {
-      min-height: 1.75rem;
-      padding: 0 0.5rem;
-      font-size: 0.9375rem;
-      line-height: 1.5;
+      min-height: 2.0625rem;
+      padding: 0 0.625rem;
+      font-size: 1.3125rem;
+      line-height: 1.4;
     }
     body.quiz-session-active #question-prompt-area p.text-slate-600 {
-      font-size: 0.875rem;
-      line-height: 1.45;
+      font-size: clamp(1.25rem, 3vw, 1.5rem);
+      line-height: 1.4;
     }
     body.quiz-session-active #answer-input-area > div:last-child {
       justify-content: flex-end;
@@ -788,6 +817,7 @@
 
         <!-- Post-answer vocabulary feedback -->
         <div id="feedback-panel" class="hidden pt-4 border-t border-sand-200 space-y-4 animate-fade-in">
+          <div id="feedback-content" class="min-h-0 space-y-4 overflow-y-auto">
           <!-- Result Banner -->
           <div id="result-banner" class="p-4 rounded-xl flex items-start justify-between gap-3">
             <div class="space-y-1">
@@ -860,6 +890,7 @@
               <p id="rae-example-jp" class="text-xs sm:text-sm text-slate-600"></p>
               <p id="rae-grammar-note" class="text-xs text-ocean-800 pt-1 font-medium"></p>
             </div>
+          </div>
           </div>
 
           <!-- Next Button -->
@@ -2495,6 +2526,7 @@
         window.scrollTo(0, 0);
       }
       document.body.classList.toggle('quiz-session-active', Boolean(active));
+      if (!active) document.body.classList.remove('quiz-feedback-active');
     }
     function pickNextQuestion() {
       setQuizViewportLocked(false);
@@ -2701,7 +2733,9 @@
 
     function setQuizScreen(screen) {
       const showQuestion = screen === 'question';
-      setQuizViewportLocked(showQuestion);
+      const showFeedback = screen === 'feedback';
+      setQuizViewportLocked(showQuestion || showFeedback);
+      document.body.classList.toggle('quiz-feedback-active', showFeedback);
       ['quiz-meta-bar', 'quiz-prompt-scroll', 'question-prompt-area', 'gloss-footnote-box', 'hint-box', 'answer-choice-area', 'answer-input-area']
         .forEach(id => document.getElementById(id).classList.toggle('hidden', !showQuestion));
       document.getElementById('feedback-panel').classList.toggle('hidden', showQuestion);
