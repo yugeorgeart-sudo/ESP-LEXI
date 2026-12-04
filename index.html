@@ -61,6 +61,30 @@
     #wordbook-list {
       min-width: 0;
     }
+    #session-result-panel {
+      position: relative;
+      isolation: isolate;
+      overflow-x: clip;
+    }
+    #session-result-panel > :not(:first-child) {
+      position: relative;
+      z-index: 10;
+    }
+    #session-result-panel > div:first-child {
+      position: relative;
+      isolation: isolate;
+    }
+    #session-result-panel > div:first-child img {
+      position: relative;
+      z-index: 0;
+      pointer-events: none;
+      transform: scale(3);
+      transform-origin: center;
+    }
+    #session-result-panel > div:first-child h2 {
+      position: relative;
+      z-index: 10;
+    }
     #question-prompt-area :where(p, h2),
     #feedback-panel p,
     #wordbook-list :where(p, div) {
@@ -919,7 +943,7 @@
         </div>
         <div id="session-result-panel" class="hidden text-center space-y-3 py-3 border-t border-sand-200">
             <div class="flex min-w-0 flex-col items-center justify-center gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-              <img src="./espajarito.png" alt="結果画面のキャラクター" class="h-16 w-16 max-w-full shrink-0 rounded-full object-contain sm:h-20 sm:w-20 sm:justify-self-center">
+              <img src="./espajarito.png" alt="結果画面のキャラクター" onerror="this.hidden=true" class="h-16 w-16 max-w-full shrink-0 rounded-full object-contain sm:h-20 sm:w-20 sm:justify-self-center">
               <h2 class="text-xl font-bold text-ocean-900 sm:col-start-2 sm:row-start-1 sm:justify-self-center">出題結果</h2>
               <span aria-hidden="true" class="hidden sm:block"></span>
             </div>
