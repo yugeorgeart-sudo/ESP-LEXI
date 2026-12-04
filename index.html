@@ -1028,9 +1028,9 @@
         </section>
         <section id="legal-panel-about" role="tabpanel" aria-labelledby="legal-tab-about" class="legal-content hidden space-y-4 p-4 text-sm leading-7 text-slate-700 sm:p-6">
           <h3 class="text-lg font-bold text-ocean-900">運営者情報・お問い合わせ</h3>
-          <ul class="list-disc space-y-1 pl-5"><li>アプリ名：ESP LEXI</li><li>運営者（著作者）：El Chiquito</li><li>お問い合わせ窓口：<a href="mailto:elchiquito@gmail.com" class="break-all text-ocean-700 underline">elchiquito@gmail.com</a></li></ul>
+          <ul class="list-disc space-y-1 pl-5"><li>アプリ名：ESP LEXI</li><li>運営者（著作者）：El Chiquito</li><li>お問い合わせ窓口：<a href="mailto:elchiquito.2026@gmail.com" class="break-all text-ocean-700 underline">elchiquito.2026@gmail.com</a></li></ul>
           <p>※不具合報告、学習データの誤りのご指摘、アカウント削除のご依頼は上記窓口までご連絡ください。いただいたすべてのご連絡は拝見いたしますが、すべてに返信できない場合がございます。予めご了承ください。</p>
-          <section class="border-t border-sand-200 pt-3"><h4 class="font-bold text-slate-900">更新履歴</h4><p>・2026年11月28日：利用規約、プライバシーポリシー、免責事項を公開しました。</p><p>・2026年11月30日：プライバシーポリシーの外部サービス・削除手順の記載、および免責事項の外部データに関する項目を追記しました。</p></section>
+          <section id="system-changes-section" class="hidden border-t border-sand-200 pt-3"><h4 class="font-bold text-slate-900">更新履歴</h4><div id="system-changes-list" aria-live="polite"></div></section>
         </section>
       </div>
     </div>
@@ -1185,7 +1185,70 @@
         }
         if (panel) panel.classList.toggle('hidden', !selected);
       });
+      if (section === 'about') loadSystemChanges();
       if (updateHash) setLegalHash(section);
+    }
+
+    let systemChangesPromise = null;
+    let systemChangesLoaded = false;
+    async function loadSystemChanges() {
+      const container = document.getElementById('system-changes-list');
+      const section = document.getElementById('system-changes-section');
+      if (!container || !section || systemChangesLoaded || systemChangesPromise) return;
+      systemChangesPromise = (async () => {
+        try {
+          section.classList.add('hidden');
+          container.replaceChildren();
+          const response = await fetch(encodeURI('./SystemChanges.json'));
+          if (!response.ok) throw new Error('更新履歴を取得できませんでした');
+          const body = await response.text();
+          if (!body.trim()) {
+            systemChangesLoaded = true;
+            return;
+          }
+          const records = JSON.parse(body);
+          if (records && !Array.isArray(records) && Object.getPrototypeOf(records) === Object.prototype && Object.keys(records).length === 0) {
+            systemChangesLoaded = true;
+            return;
+          }
+          if (!Array.isArray(records) || records.length > 100) throw new Error('更新履歴の形式が不正です');
+          if (!records.length) {
+            systemChangesLoaded = true;
+            return;
+          }
+          const validated = records.map(record => {
+            if (!record || Object.getPrototypeOf(record) !== Object.prototype) throw new Error('更新履歴の項目が不正です');
+            const keys = Object.keys(record);
+            if (keys.some(key => ['__proto__', 'prototype', 'constructor'].includes(key)) ||
+                keys.length !== 2 || !keys.includes('date') || !keys.includes('content')) {
+              throw new Error('更新履歴の項目に不正なキーがあります');
+            }
+            if (typeof record.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.date) ||
+                new Date(record.date + 'T00:00:00Z').toISOString().slice(0, 10) !== record.date ||
+                typeof record.content !== 'string' || !record.content.trim() || record.content.length > 1000 ||
+                /<\/?[a-z][^>]*>|(?:javascript|data|vbscript)\s*:/i.test(record.content)) {
+              throw new Error('更新履歴の値が不正です');
+            }
+            return { date: record.date, content: record.content };
+          });
+          const fragment = document.createDocumentFragment();
+          validated.forEach(record => {
+            const entry = document.createElement('p');
+            const [year, month, day] = record.date.split('-');
+            entry.textContent = `・${year}年${Number(month)}月${Number(day)}日：${record.content}`;
+            fragment.appendChild(entry);
+          });
+          container.replaceChildren(fragment);
+          section.classList.remove('hidden');
+          systemChangesLoaded = true;
+        } catch (error) {
+          container.replaceChildren();
+          section.classList.add('hidden');
+        } finally {
+          systemChangesPromise = null;
+        }
+      })();
+      await systemChangesPromise;
     }
 
     function openLegalModal(section, fromHash = false) {
