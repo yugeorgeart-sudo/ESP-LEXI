@@ -643,7 +643,7 @@
 
       <!-- Control Panel: CEFR Level, Mode, Sub-mode, Review Filter -->
       <div id="study-control-panel" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-sand-200 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="study-level-mode-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- CEFR Level Selector (A1 - C2) -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -2478,7 +2478,10 @@
       } else {
         wbSec.classList.add('hidden');
         studySec.classList.remove('hidden');
-        setQuizViewportLocked(state.sessionStage === 'question' && !state.answered);
+        const inQuestionSession = state.sessionStage === 'question';
+        setQuizViewportLocked(inQuestionSession);
+        document.body.classList.toggle('quiz-feedback-active', inQuestionSession && state.answered);
+        updateStudyStageDisplay();
         navStudy.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-sand-50 text-ocean-900 shadow-sm';
         navWb.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-sand-200 hover:text-white flex items-center gap-1.5';
       }
@@ -2500,6 +2503,10 @@
       if (![10, 20, 30].includes(count)) return;
       state.questionCount = count;
       saveState({ cloudMode: 'prefer-local' });
+      if (state.sessionStage === 'results') {
+        updateUIControls();
+        return;
+      }
       pickNextQuestion();
     }
 
@@ -2528,38 +2535,52 @@
       document.body.classList.toggle('quiz-session-active', Boolean(active));
       if (!active) document.body.classList.remove('quiz-feedback-active');
     }
+    function updateStudyStageDisplay() {
+      const stage = state.sessionStage;
+      const setHidden = (id, hidden) => {
+        const element = document.getElementById(id);
+        if (element) element.classList.toggle('hidden', hidden);
+      };
+      setHidden('study-control-panel', stage === 'question');
+      setHidden('study-level-mode-grid', stage === 'results');
+      setHidden('session-start-panel', stage !== 'ready');
+      setHidden('quiz-question-content', stage !== 'question');
+      setHidden('session-result-panel', stage !== 'results');
+    }
     function pickNextQuestion() {
       setQuizViewportLocked(false);
       updateUIControls();const count=getFilteredPoolCount();const emptyCard=document.getElementById('empty-review-card');const quizCard=document.getElementById('quiz-card');
-      document.getElementById('study-control-panel').classList.remove('hidden');
+      state.sessionStage='ready';
+      state.sessionQueue=[];
+      state.sessionIndex=-1;
+      updateStudyStageDisplay();
       if(!count){
         const title=document.getElementById('empty-state-title');
         const description=document.getElementById('empty-state-description');
         const action=document.getElementById('empty-state-action');
         const noData=VOCAB_DATA.length===0;
         const noLevelWords=!noData&&!state.reviewOnly;
-        title.textContent=noData?'語彙データがありません':noLevelWords?'このレベルの語彙データがありません':'復習する問題はありません';
-        description.textContent=noData?'「データ読込」からJSON/JSON.GZを読み込むか、HTTP(S)環境で語彙データを配置してください。':noLevelWords?'別のCEFRレベルを選ぶか、該当レベルの語彙データを読み込んでください。':'通常モードで学習を続けましょう。';
-        action.classList.toggle('hidden',noData||noLevelWords);
-        document.getElementById('session-start-panel').classList.add('hidden');
-        document.getElementById('session-result-panel').classList.add('hidden');
-        document.getElementById('quiz-question-content').classList.add('hidden');
-        emptyCard.classList.remove('hidden');quizCard.classList.add('hidden');return;
+        if (title) title.textContent=noData?'語彙データがありません':noLevelWords?'このレベルの語彙データがありません':'復習する問題はありません';
+        if (description) description.textContent=noData?'「データ読込」からJSON/JSON.GZを読み込むか、HTTP(S)環境で語彙データを配置してください。':noLevelWords?'別のCEFRレベルを選ぶか、該当レベルの語彙データを読み込んでください。':'通常モードで学習を続けましょう。';
+        if (action) action.classList.toggle('hidden',noData||noLevelWords);
+        if (emptyCard) emptyCard.classList.remove('hidden');
+        if (quizCard) quizCard.classList.add('hidden');
+        return;
       }
-      emptyCard.classList.add('hidden');quizCard.classList.remove('hidden');
-      state.sessionStage='ready';
-      state.sessionQueue=[];
-      state.sessionIndex=-1;
-      document.getElementById('session-start-panel').classList.remove('hidden');
-      document.getElementById('session-result-panel').classList.add('hidden');
-      document.getElementById('quiz-question-content').classList.add('hidden');
+      if (emptyCard) emptyCard.classList.add('hidden');
+      if (quizCard) quizCard.classList.remove('hidden');
+      updateStudyStageDisplay();
       const actualCount=Math.min(state.questionCount,count);
-      document.getElementById('session-start-title').textContent=state.mainMode==='input'?'インプットを始めましょう':'アウトプットを始めましょう';
-      document.getElementById('session-start-description').textContent=count<state.questionCount
+      const startTitle = document.getElementById('session-start-title');
+      const startDescription = document.getElementById('session-start-description');
+      const startButton = document.getElementById('session-start-btn');
+      const retryButton = document.getElementById('retry-mistakes-btn');
+      if (startTitle) startTitle.textContent=state.mainMode==='input'?'インプットを始めましょう':'アウトプットを始めましょう';
+      if (startDescription) startDescription.textContent=count<state.questionCount
         ? `指定は${state.questionCount}問ですが、対象語彙は${count}語です。重複なしで${actualCount}問出題します。`
         : `対象語彙${count}語から、重複なしで${actualCount}問出題します。`;
-      document.getElementById('session-start-btn').textContent=state.mainMode==='input'?'インプット開始':'アウトプット開始';
-      document.getElementById('retry-mistakes-btn').disabled=true;
+      if (startButton) startButton.textContent=state.mainMode==='input'?'インプット開始':'アウトプット開始';
+      if (retryButton) retryButton.disabled=true;
     }
 
     function returnToLevelSelection() {
@@ -2596,9 +2617,15 @@
     }
 
     function startQuestionPhase(onlyMistakes = false) {
-      const retryIds=onlyMistakes?new Set(state.sessionWrongIds):null;
+      const retryIds=onlyMistakes?new Set(Array.isArray(state.sessionWrongIds)?state.sessionWrongIds:[]):null;
       if (onlyMistakes && (!retryIds || retryIds.size===0)) return;
-      const limit=onlyMistakes?retryIds.size:state.questionCount;
+      const limit=onlyMistakes
+        ? Math.min(retryIds.size, getFilteredPoolCount())
+        : Math.min(state.questionCount, getFilteredPoolCount());
+      if (limit <= 0) {
+        pickNextQuestion();
+        return;
+      }
       const queue=buildSessionQueue(limit,retryIds);
       if (!queue.length) {
         pickNextQuestion();
@@ -2611,45 +2638,53 @@
       state.sessionWrongIds=[];
       state.sessionStage='question';
       setQuizViewportLocked(true);
-      document.getElementById('study-control-panel').classList.add('hidden');
-      document.getElementById('session-start-panel').classList.add('hidden');
-      document.getElementById('session-result-panel').classList.add('hidden');
-      document.getElementById('quiz-question-content').classList.remove('hidden');
+      updateStudyStageDisplay();
       advanceSessionQuestion();
     }
 
     function advanceSessionQuestion() {
-      state.sessionIndex+=1;
-      if (state.sessionIndex>=state.sessionQueue.length) {
-        showSessionResults();
-        return;
+      if (!Array.isArray(state.sessionQueue)) state.sessionQueue = [];
+      if (!Array.isArray(state.sessionWrongIds)) state.sessionWrongIds = [];
+      let chosen = null;
+      let examples = [];
+      while (!chosen) {
+        state.sessionIndex += 1;
+        if (state.sessionIndex >= state.sessionQueue.length) {
+          showSessionResults();
+          return;
+        }
+        const candidate = state.sessionQueue[state.sessionIndex];
+        const candidateExamples = candidate && Array.isArray(candidate.examples) ? candidate.examples : [];
+        if (!candidate || !candidateExamples.length) continue;
+        chosen = candidate;
+        examples = candidateExamples;
       }
-      const chosen=state.sessionQueue[state.sessionIndex];
       state.currentQuestion=chosen;
-      const examples=chosen.examples;
       state.exampleIndex=((exampleCursor[chosen.id]??-1)+1)%examples.length;
       exampleCursor[chosen.id]=state.exampleIndex;
       state.activeExample=examples[state.exampleIndex];
-      document.getElementById('quiz-question-content').scrollTop=0;
+      const questionContent = document.getElementById('quiz-question-content');
+      if (questionContent) questionContent.scrollTop=0;
       renderCurrentQuestion();
     }
 
     function showSessionResults() {
       state.sessionStage='results';
       setQuizViewportLocked(false);
-      document.getElementById('study-control-panel').classList.remove('hidden');
-      document.getElementById('session-start-panel').classList.add('hidden');
-      document.getElementById('quiz-question-content').classList.add('hidden');
-      document.getElementById('session-result-panel').classList.remove('hidden');
-      const total=state.sessionQueue.length;
-      const wrong=state.sessionWrongIds.length;
+      updateStudyStageDisplay();
+      const total=Array.isArray(state.sessionQueue)?state.sessionQueue.length:0;
+      const wrong=Array.isArray(state.sessionWrongIds)?state.sessionWrongIds.length:0;
       const shortfall=total<state.sessionRequestedCount
         ? `${state.sessionRequestedCount}問の指定に対し、対象語彙${total}語を重複なく出題しました。`
         : `${total}問中${state.sessionCorrect}問正解、${wrong}問間違いです。`;
-      document.getElementById('session-result-summary').textContent=shortfall;
-      document.getElementById('session-correct-count').textContent=state.sessionCorrect;
-      document.getElementById('session-wrong-count').textContent=wrong;
-      document.getElementById('retry-mistakes-btn').disabled=wrong===0;
+      const summary = document.getElementById('session-result-summary');
+      const correctCount = document.getElementById('session-correct-count');
+      const wrongCount = document.getElementById('session-wrong-count');
+      const retryButton = document.getElementById('retry-mistakes-btn');
+      if (summary) summary.textContent=shortfall;
+      if (correctCount) correctCount.textContent=state.sessionCorrect;
+      if (wrongCount) wrongCount.textContent=wrong;
+      if (retryButton) retryButton.disabled=wrong===0;
     }
     function switchExample() {
       const item=state.currentQuestion;if(!item||state.answered||item.examples.length<2)return;
