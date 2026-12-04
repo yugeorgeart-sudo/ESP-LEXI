@@ -81,6 +81,11 @@
       transform: scale(3);
       transform-origin: center;
     }
+    @media (max-width: 767px) {
+      #session-result-panel > div:first-child img {
+        transform: translateY(-2mm) scale(3);
+      }
+    }
     #session-result-panel > div:first-child h2 {
       position: relative;
       z-index: 10;
