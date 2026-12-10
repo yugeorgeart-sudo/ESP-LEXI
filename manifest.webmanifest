@@ -1,8 +1,6 @@
 {
-  "id": "/ESP-LEXI/",
   "name": "ESP LEXI",
   "short_name": "ESP LEXI",
-  "description": "CEFR A1〜C2対応・スペイン語語彙＆動詞活用トレーニングアプリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -20,12 +18,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "./pwa-icons/esp-lexi-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
