@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esp-lexi-v1';
+const CACHE_NAME = 'esp-lexi-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,6 @@ const CORE_ASSETS = [
   './pwa-icons/esp-lexi-512.png'
 ];
 
-// インストール時に基本ファイルをキャッシュ
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
@@ -15,7 +14,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// 有効化時に古いバージョンのキャッシュを削除
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -29,13 +27,21 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// リクエスト制御：同一オリジンのGETはネットワーク優先＋キャッシュフォールバック
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  const isVocabData =
+    url.pathname.includes('/output/') || url.pathname.endsWith('.gz');
+  if (isVocabData) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' })).catch(() => Response.error())
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(request)
@@ -46,6 +52,13 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return (await caches.match('./index.html')) || Response.error();
+        }
+        return Response.error();
+      })
   );
 });
